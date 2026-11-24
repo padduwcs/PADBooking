@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../domain/stadium.dart';
 import '../rendering/seat_hit_tester.dart';
