@@ -1,0 +1,140 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import '../domain/stadium.dart';
+
+class StadiumController extends ChangeNotifier {
+  StadiumController(this.stadium);
+
+  final Stadium stadium;
+  final _selectedIds = <String>{};
+  final _bookedIds = <String>{};
+  SectionType? _sectionFilter;
+  SeatStatus? _statusFilter;
+  Seat? _focused;
+
+  SectionType? get sectionFilter => _sectionFilter;
+  SeatStatus? get statusFilter => _statusFilter;
+  Seat? get focused => _focused;
+  Iterable<Seat> get selected => _selectedIds.map((id) => stadium.byId[id]!);
+  int get selectedCount => _selectedIds.length;
+  int get total => selected.fold(0, (amount, seat) => amount + seat.price);
+  int get matchingCount => stadium.seats.where(matches).length;
+  bool get hasFilter => _sectionFilter != null || _statusFilter != null;
+
+  SeatStatus statusOf(Seat seat) {
+    if (_selectedIds.contains(seat.id)) return SeatStatus.selected;
+    if (_bookedIds.contains(seat.id)) return SeatStatus.booked;
+    return switch (seat.bookingStatus) {
+      BookingStatus.available => SeatStatus.available,
+      BookingStatus.booked => SeatStatus.booked,
+      BookingStatus.locked => SeatStatus.locked,
+    };
+  }
+
+  bool matches(Seat seat) =>
+      (_sectionFilter == null || seat.section.type == _sectionFilter) &&
+      (_statusFilter == null || statusOf(seat) == _statusFilter);
+
+  void setSectionFilter(SectionType? type) {
+    if (_sectionFilter == type) return;
+    _sectionFilter = type;
+    _focused = null;
+    notifyListeners();
+  }
+
+  void setStatusFilter(SeatStatus? status) {
+    if (_statusFilter == status) return;
+    _statusFilter = status;
+    _focused = null;
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    _sectionFilter = null;
+    _statusFilter = null;
+    _focused = null;
+    notifyListeners();
+  }
+
+  void activate(Seat seat) {
+    switch (statusOf(seat)) {
+      case SeatStatus.available:
+        _selectedIds.add(seat.id);
+      case SeatStatus.selected:
+        _selectedIds.remove(seat.id);
+      case SeatStatus.booked || SeatStatus.locked:
+        break;
+    }
+    _focused = seat;
+    notifyListeners();
+  }
+
+  void remove(Seat seat) {
+    if (_selectedIds.remove(seat.id)) notifyListeners();
+  }
+
+  void focus(Seat? seat) {
+    if (_focused == seat) return;
+    _focused = seat;
+    notifyListeners();
+  }
+
+  BookingReceipt? confirmBooking() {
+    if (_selectedIds.isEmpty ||
+        selected.any(
+          (seat) =>
+              seat.bookingStatus != BookingStatus.available ||
+              _bookedIds.contains(seat.id),
+        )) {
+      return null;
+    }
+    final receipt = BookingReceipt(selectedCount, total);
+    _bookedIds.addAll(_selectedIds);
+    _selectedIds.clear();
+    notifyListeners();
+    return receipt;
+  }
+
+  String get restorationState => jsonEncode({
+    'selected': _selectedIds.toList(),
+    'booked': _bookedIds.toList(),
+    'section': _sectionFilter?.name,
+    'status': _statusFilter?.name,
+    'focused': _focused?.id,
+  });
+
+  void restore(String snapshot) {
+    if (snapshot.isEmpty) return;
+    final data = jsonDecode(snapshot) as Map<String, dynamic>;
+    Iterable<String> availableIds(String key) =>
+        (data[key] as List<dynamic>? ?? const []).whereType<String>().where(
+          (id) => stadium.byId[id]?.bookingStatus == BookingStatus.available,
+        );
+
+    _bookedIds
+      ..clear()
+      ..addAll(availableIds('booked'));
+    _selectedIds
+      ..clear()
+      ..addAll(
+        availableIds('selected').where((id) => !_bookedIds.contains(id)),
+      );
+    _sectionFilter = SectionType.values
+        .where((value) => value.name == data['section'])
+        .firstOrNull;
+    _statusFilter = SeatStatus.values
+        .where((value) => value.name == data['status'])
+        .firstOrNull;
+    _focused = stadium.byId[data['focused']];
+    notifyListeners();
+  }
+}
+
+class BookingReceipt {
+  const BookingReceipt(this.count, this.total);
+
+  final int count;
+  final int total;
+}
