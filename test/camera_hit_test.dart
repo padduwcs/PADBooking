@@ -1,0 +1,145 @@
+import 'dart:ui';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stadium_booking/stadium/data/mock_stadium.dart';
+import 'package:stadium_booking/stadium/domain/stadium.dart';
+import 'package:stadium_booking/stadium/rendering/seat_hit_tester.dart';
+import 'package:stadium_booking/stadium/rendering/stadium_geometry.dart';
+import 'package:stadium_booking/stadium/state/camera_controller.dart';
+
+void main() {
+  final stadium = createMockStadium();
+  final seat = stadium.byId['V1-A01']!;
+  final hitTester = SeatHitTester(stadium);
+  late CameraController camera;
+
+  setUp(
+    () =>
+        camera = CameraController(stadium.bounds)..resize(const Size(408, 512)),
+  );
+  tearDown(() => camera.dispose());
+
+  Seat? hit(Offset screen) =>
+      hitTester.at(screen, camera, matches: (_) => true);
+
+  test('converts both coordinate spaces and round trips', () {
+    const world = Offset(243.5, 346.2);
+    const screen = Offset(61, 89);
+    expect(camera.toScreen(world), world * camera.scale + camera.offset);
+    expect(camera.toWorld(screen), (screen - camera.offset) / camera.scale);
+    expect(
+      (camera.toWorld(camera.toScreen(world)) - world).distance,
+      lessThan(1e-9),
+    );
+    expect(
+      (camera.toScreen(camera.toWorld(screen)) - screen).distance,
+      lessThan(1e-9),
+    );
+  });
+
+  test('moving off-center focal point keeps the world anchor', () {
+    camera.moveTo(CameraPose(stadium.bounds.center, 2));
+    const previous = Offset(123, 189);
+    const current = Offset(131, 206);
+    final anchor = camera.toWorld(previous);
+    camera.transform(previous, current, 1.24);
+    expect((camera.toScreen(anchor) - current).distance, lessThan(1e-8));
+  });
+
+  test('zoom limits and pan bounds hold for both viewport orientations', () {
+    for (final viewport in [const Size(408, 512), const Size(720, 265)]) {
+      camera.resize(viewport);
+      final center = camera.viewportCenter;
+      camera.transform(center, center, 99);
+      expect(camera.zoom, closeTo(CameraController.maxZoom, 1e-9));
+      for (final pan in [
+        const Offset(100000, 100000),
+        const Offset(-100000, -100000),
+      ]) {
+        camera.transform(center, center + pan, 1);
+        final visibleBounds = Rect.fromPoints(
+          camera.toScreen(stadium.bounds.topLeft),
+          camera.toScreen(stadium.bounds.bottomRight),
+        );
+        expect(visibleBounds.overlaps(Offset.zero & viewport), isTrue);
+        expect(visibleBounds.left, lessThanOrEqualTo(16.001));
+        expect(
+          visibleBounds.right,
+          greaterThanOrEqualTo(viewport.width - 16.001),
+        );
+      }
+      camera.transform(center, center, .001);
+      expect(camera.zoom, closeTo(CameraController.minZoom, 1e-9));
+      expect(
+        (camera.toScreen(stadium.bounds.center) - center).distance,
+        lessThan(1e-8),
+      );
+    }
+  });
+
+  test(
+    'resize preserves relative zoom and the visible center within limits',
+    () {
+      const target = Offset(387, 340);
+      camera.moveTo(const CameraPose(target, 3));
+      camera.resize(const Size(730, 312));
+      expect(camera.zoom, closeTo(3, 1e-9));
+      expect((camera.pose.center - target).distance, lessThan(1e-8));
+    },
+  );
+
+  test('matches actual position before and after pan, zoom, and reset', () {
+    expect(hit(camera.toScreen(seat.worldCenter)), seat);
+    camera.transform(camera.viewportCenter, camera.viewportCenter, 2.6);
+    final nearSeat = camera.toScreen(seat.worldCenter);
+    camera.transform(nearSeat, camera.viewportCenter, 1);
+    expect(hit(camera.toScreen(seat.worldCenter)), seat);
+    final target = camera.toScreen(seat.worldCenter);
+    camera.transform(target, target, 1.4);
+    expect(hit(camera.toScreen(seat.worldCenter)), seat);
+    camera.moveTo(camera.overview);
+    expect(hit(camera.toScreen(seat.worldCenter)), seat);
+  });
+
+  test('accepts edge and conservative tolerance but rejects gap and filtered positions', () {
+    camera.moveTo(CameraPose(seat.worldCenter, 4));
+    for (final delta in [Seat.radius - .05, Seat.radius + .05]) {
+      expect(hit(camera.toScreen(seat.worldCenter + Offset(delta, 0))), seat);
+    }
+    expect(
+      hit(camera.toScreen(seat.worldCenter + const Offset(13.5, 0))),
+      isNull,
+    );
+    expect(
+      hit(camera.toScreen(seat.worldCenter + const Offset(0, 10.5))),
+      isNull,
+    );
+    final point = camera.toScreen(seat.worldCenter);
+    expect(hitTester.at(point, camera, matches: (_) => false), isNull);
+    expect(hit(const Offset(-.1, 10)), isNull);
+  });
+
+  test('rotated section hit testing agrees with the drawn geometry', () {
+    for (final section in stadium.sections) {
+      expect(
+        StadiumGeometry.sectionAt(
+          stadium,
+          section.toWorld(const Offset(70, -55)),
+        ),
+        section,
+      );
+      expect(
+        StadiumGeometry.sectionAt(
+          stadium,
+          section.toWorld(const Offset(77, -64)),
+        ),
+        isNull,
+      );
+      for (final seat in stadium.seats.where(
+        (seat) => seat.section == section,
+      )) {
+        expect(hit(camera.toScreen(seat.worldCenter)), seat);
+      }
+    }
+  });
+}
