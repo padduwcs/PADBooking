@@ -91,9 +91,13 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
             ),
           ),
           const SizedBox(width: 9),
-          const Text(
-            'Stadium Booking',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          const Flexible(
+            child: Text(
+              'Stadium Booking',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
           ),
         ],
       ),
@@ -105,7 +109,7 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
           final wide =
               constraints.maxWidth >= 600 &&
               constraints.maxWidth > constraints.maxHeight;
-          final compact = constraints.maxHeight < 360;
+          final compact = constraints.maxHeight < (wide ? 360 : 555);
           final map = _MapPanel(
             canvas: _canvas,
             controller: _controller,
@@ -117,7 +121,7 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
             expanded: _expanded.value,
             expandedHeight: wide
                 ? constraints.maxHeight - (compact ? 111 : 144)
-                : math.min(335, constraints.maxHeight * .42),
+                : math.min(335, constraints.maxHeight * (compact ? .33 : .42)),
             onExpanded: (value) => setState(() => _expanded.value = value),
             onFocus: (seat) => _canvas.currentState?.focusSeat(seat),
             onConfirm: _confirm,

@@ -120,14 +120,17 @@ class BookingSheet extends StatelessWidget {
                               ),
                             ),
                             Flexible(
-                              child: Text(
-                                formatPrice(controller.total),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  color: StadiumPalette.blue,
-                                  fontWeight: FontWeight.w800,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  formatPrice(controller.total),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    color: StadiumPalette.blue,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ),
@@ -153,12 +156,15 @@ class BookingSheet extends StatelessWidget {
                   children: [
                     const Divider(height: 1, color: StadiumPalette.border),
                     Expanded(
-                      child: _BookingItems(
-                        controller: controller,
-                        onFocus: onFocus,
-                        footer: constraints.maxHeight < collapsedHeight + 110
-                            ? _confirmButton()
-                            : null,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: _BookingItems(
+                          controller: controller,
+                          onFocus: onFocus,
+                          footer: constraints.maxHeight < collapsedHeight + 110
+                              ? _confirmButton()
+                              : null,
+                        ),
                       ),
                     ),
                     if (constraints.maxHeight >= collapsedHeight + 110)

@@ -166,10 +166,12 @@ class StadiumPainter extends CustomPainter {
     for (final section in controller.stadium.sections) {
       final text = _text(
         '${section.id}  ·  ${section.type.label.toUpperCase()}',
-        14,
+        15,
         StadiumPalette.zoneInk(section.type),
       );
-      _centerText(canvas, text, section.toWorld(const Offset(0, -55)));
+      _inSection(canvas, section, () {
+        _centerText(canvas, text, const Offset(0, -55));
+      });
       text.dispose();
     }
   }
