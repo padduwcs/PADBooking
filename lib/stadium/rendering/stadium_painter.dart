@@ -217,6 +217,10 @@ class StadiumPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (camera.viewport.isEmpty) return;
+    final visible = Rect.fromPoints(
+      camera.toWorld(Offset.zero),
+      camera.toWorld(size.bottomRight(Offset.zero)),
+    ).inflate(Seat.radius + 3);
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     canvas.translate(camera.offset.dx, camera.offset.dy);
@@ -228,6 +232,7 @@ class StadiumPainter extends CustomPainter {
 
     for (final seat in controller.stadium.seats) {
       final center = seat.worldCenter;
+      if (!visible.contains(center)) continue;
       final status = controller.statusOf(seat);
       final focused = controller.focused == seat;
       final matches = controller.matches(seat);
