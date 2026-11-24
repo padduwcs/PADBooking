@@ -146,6 +146,14 @@ class _SeatViewPainter extends CustomPainter {
       Offset(0, size.height),
     ];
     polygon(concourse, const Color(0xFFADC3D3));
+    final deckLeft = deckCenter - right * 285;
+    final deckRight = deckCenter + right * 285;
+    polygon([
+      project(deckLeft, 9),
+      project(deckRight, 9),
+      project(deckRight),
+      project(deckLeft),
+    ], const Color(0xFF4C6F8C));
 
     for (var stripe = 0; stripe < 10; stripe++) {
       fieldRect(
