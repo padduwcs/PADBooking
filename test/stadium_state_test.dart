@@ -114,4 +114,37 @@ void main() {
     expect(restored.statusFilter, SeatStatus.selected);
     expect(restored.focused, second);
   });
+
+  test(
+    'adjacent suggestions respect the tier, gaps and current availability',
+    () {
+      final lowest = controller.suggestAdjacent(2);
+      expect(lowest.first.section.type, SectionType.standing);
+      controller.setSectionFilter(SectionType.vip);
+      final group = controller.suggestAdjacent(3);
+      expect(group, hasLength(3));
+      expect(
+        group.every((seat) => seat.section.type == SectionType.vip),
+        isTrue,
+      );
+      expect(
+        group.map((seat) => (seat.section, seat.row)).toSet(),
+        hasLength(1),
+      );
+      expect(group.last.number - group.first.number, 2);
+
+      final locked = stadium.seats.firstWhere(
+        (seat) => seat.bookingStatus == BookingStatus.locked,
+      );
+      expect(controller.selectAvailableGroup([...group, locked]), isFalse);
+      expect(controller.selected, isEmpty);
+      expect(controller.selectAvailableGroup(group), isTrue);
+      expect(controller.selectAvailableGroup(group), isFalse);
+      expect(controller.selected, group);
+      expect(controller.focused, group[1]);
+      expect(controller.total, 3600000);
+      expect(controller.suggestAdjacent(3).any(group.contains), isFalse);
+      expect(controller.suggestAdjacent(0), isEmpty);
+    },
+  );
 }

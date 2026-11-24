@@ -37,6 +37,54 @@ class StadiumController extends ChangeNotifier {
       (_sectionFilter == null || seat.section.type == _sectionFilter) &&
       (_statusFilter == null || statusOf(seat) == _statusFilter);
 
+  List<Seat> suggestAdjacent(int count) {
+    if (count < 1 || count > 5) return const [];
+    final rows = <(StadiumSection, String), List<Seat>>{};
+    for (final seat in stadium.seats) {
+      if (statusOf(seat) != SeatStatus.available ||
+          (_sectionFilter != null && seat.section.type != _sectionFilter)) {
+        continue;
+      }
+      (rows[(seat.section, seat.row)] ??= []).add(seat);
+    }
+
+    List<Seat> best = const [];
+    int? bestScore;
+    for (final row in rows.values) {
+      row.sort((a, b) => a.number.compareTo(b.number));
+      for (var start = 0; start + count <= row.length; start++) {
+        final first = row[start];
+        final last = row[start + count - 1];
+        if (last.number - first.number != count - 1) continue;
+        // Prefer the lower tier price, then a central row and central seats.
+        final score =
+            first.price * 100 +
+            (first.row.codeUnitAt(0) - 'C'.codeUnitAt(0)).abs() * 10 +
+            (first.number + last.number - 6).abs();
+        if (bestScore == null || score < bestScore) {
+          bestScore = score;
+          best = row.sublist(start, start + count);
+        }
+      }
+    }
+    return best;
+  }
+
+  bool selectAvailableGroup(List<Seat> seats) {
+    if (seats.isEmpty ||
+        seats.any(
+          (seat) =>
+              stadium.byId[seat.id] != seat ||
+              statusOf(seat) != SeatStatus.available,
+        )) {
+      return false;
+    }
+    _selectedIds.addAll(seats.map((seat) => seat.id));
+    _focused = seats[seats.length ~/ 2];
+    notifyListeners();
+    return true;
+  }
+
   void setSectionFilter(SectionType? type) {
     if (_sectionFilter == type) return;
     _sectionFilter = type;
