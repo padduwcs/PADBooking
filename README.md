@@ -1,6 +1,6 @@
 # Stadium Booking
 
-Stadium Booking là ứng dụng Flutter cho Android để khám phá sơ đồ chỗ ngồi của sân vận động Aurora và đặt vé giả lập. Đây là bài thi giữa kỳ học phần **Phát triển phần mềm cho thiết bị di động**, chủ đề **Interactive Spatial Map**.
+Stadium Booking là ứng dụng Flutter cho Android để khám phá sơ đồ chỗ ngồi của sân vận động Aurora và đặt vé giả lập. Bản 1.1 thêm lối tắt tới khán đài, tìm vị trí liền nhau và giao diện Aurora mới. Đây là bài thi giữa kỳ học phần **Phát triển phần mềm cho thiết bị di động**, chủ đề **Interactive Spatial Map**.
 
 Người dùng có thể chạm vào khán đài để phóng to, kéo và chụm hai ngón để khám phá, chọn ghế, xem chi tiết hoặc góc nhìn mô phỏng, rồi xác nhận danh sách vé. Ứng dụng chạy ngoại tuyến và dữ liệu đặt vé thuộc phiên mô phỏng.
 
@@ -23,10 +23,12 @@ Thay `emulator-5554` bằng ID thiết bị nếu cần. Trong Android Studio, m
 
 - Sơ đồ trên một **CustomPainter** với mặt sân, khán đài, lối đi, nhãn và 200 vị trí tương tác. Standard, VIP và Standing có màu nền phân khu riêng.
 - Pan một ngón, pinch-to-zoom quanh tâm cử chỉ, nút phóng to/thu nhỏ và đặt lại góc nhìn có animation. Có thể chạm vùng trống hoặc nhãn khán đài để phóng vào.
+- Nút **Khán đài** cho phép xem số vị trí trống của mỗi khu và đưa camera thẳng tới khu đó. Nút **Tìm ghế** gợi ý từ một đến năm vị trí còn trống liền nhau trên cùng một hàng, kèm mã và tổng giá trước khi chọn cả nhóm. Khi chưa lọc khu, gợi ý ưu tiên khu có giá thấp nhất.
 - Chú thích giải thích bốn trạng thái Còn trống, Đang chọn, Đã đặt và Bị khóa. Bộ lọc theo loại phân khu và trạng thái có thể dùng cùng lúc.
 - Bảng vé thu gọn hoặc mở rộng, hiển thị số vị trí, tổng tiền, danh sách cuộn và nút xóa từng vé. Chạm một mục để định vị và làm nổi vị trí trên bản đồ.
 - Chi tiết vị trí có mã, phân khu, hàng, số, giá, trạng thái và thao tác chọn hoặc bỏ chọn khi hợp lệ. Góc nhìn phối cảnh được tính từ vị trí và loại phân khu trong sân Aurora giả lập.
 - Xác nhận chuyển tất cả vé hợp lệ sang Đã đặt. Giao diện và bảng vé giữ trạng thái khi xoay màn hình.
+- Minh họa Aurora được vẽ bằng Flutter. Khán đài và mặt sân có nhiều lớp màu và bóng. Ghế được chọn có vòng sáng, bộ đếm vé chuyển động ngắn và thiết bị có thể rung nhẹ khi chọn.
 
 ## Cấu trúc mã nguồn
 
@@ -66,7 +68,7 @@ newOffset   = newFocal - worldAnchor × newScale
 
 `screen` và các focal point đều tính theo tọa độ cục bộ của viewport. `fitScale` giữ sân vừa vùng vẽ với khoảng đệm. Kéo một ngón dùng hệ số zoom 1. Khi pinch, tỉ lệ do Flutter báo tính từ đầu cử chỉ được chia cho giá trị ở lần cập nhật trước để lấy hệ số theo từng nhịp. Tâm cử chỉ được giữ cho tới khi chạm giới hạn pan. Trục còn rộng hơn sân sẽ căn giữa. Trục mà sân vượt viewport được giới hạn theo world bounds đã scale và khoảng đệm.
 
-Khi viewport đổi do xoay màn hình hoặc mở bảng vé, camera tính lại `fitScale` và giữ mức zoom tương đối cùng tâm world trong giới hạn mới. Animation 360 ms dùng chung cho reset, focus ghế và zoom vào khu vực. Cử chỉ mới có thể ngắt animation.
+Khi viewport đổi do xoay màn hình hoặc mở bảng vé, camera tính lại `fitScale` và giữ mức zoom tương đối cùng tâm world trong giới hạn mới. Animation 410 ms dùng chung cho reset, focus ghế và zoom vào khu vực. Cử chỉ mới có thể ngắt animation. Camera và vòng sáng ghế tôn trọng tùy chọn giảm chuyển động của hệ thống.
 
 ### Hit-testing
 
@@ -105,7 +107,8 @@ Xem [báo cáo kiểm thử](TEST_REPORT.md) để biết phạm vi đã kiểm 
 3. Chọn hai vị trí, mở bảng vé, kiểm tra tổng tiền, xóa một mục rồi chạm mục còn lại để định vị.
 4. Lọc Standing với trạng thái Đang chọn để thấy kết quả rỗng. Đặt lại góc nhìn và kiểm tra ghế vẫn nằm trong bảng vé.
 5. Xoay ngang rồi quay về dọc khi bảng vé đang mở.
-6. Xác nhận vé, xóa lọc rồi chạm lại ghế vừa đặt để kiểm tra trạng thái Đã đặt. Có thể mở chi tiết và xem góc nhìn mô phỏng nếu còn thời gian.
+6. Xác nhận vé, xóa lọc rồi chạm lại ghế vừa đặt để kiểm tra trạng thái Đã đặt.
+7. Mở **Khán đài** để đi thẳng đến V2, sau đó dùng **Tìm ghế** để xem và chọn một cặp vị trí liền nhau.
 
 ## Nhật ký sử dụng AI Agent
 
@@ -115,3 +118,4 @@ Xem [báo cáo kiểm thử](TEST_REPORT.md) để biết phạm vi đã kiểm 
 - **Cách kiểm tra kết quả** — Agent dùng `flutter analyze`, test tự động, xoay màn hình Android do test gọi qua `SystemChrome`, đo thời gian khung hình trong profile mode, kiểm tra ảnh emulator và thử cài APK. Xem báo cáo để phân biệt các phép thử đã thực hiện và những phần chưa thử.
 - **Phần sinh viên cần tự kiểm tra và giải thích** — Chạy APK trên thiết bị dùng khi bảo vệ, tự thao tác pinch và xoay màn hình, giải thích phép đổi tọa độ và dung sai chạm, trình bày vì sao lọc và reset không xóa vé, và xác nhận quyền truy cập các liên kết nộp bài.
 - **Lịch sử Git** — Các commit triển khai được tạo tại từng mốc trong phiên làm việc thực tế, dùng thời điểm hệ thống. Kiểm tra bằng `git log --oneline`.
+- **Bản 1.1** — Codex bổ sung bộ tìm vị trí liền nhau, lối tắt khán đài, minh họa và hiệu ứng phản hồi. Khi công cụ tạo ảnh trả lỗi, bìa Aurora được vẽ bằng Flutter. Kiểm tra ảnh emulator cho thấy nút xác nhận bị khuất một phần ở chế độ ngang, nên vị trí nút được cố định khi panel đủ chỗ và được kiểm tra trong integration test.
