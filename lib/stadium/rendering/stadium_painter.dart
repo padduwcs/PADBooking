@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/stadium.dart';
@@ -9,8 +10,14 @@ import 'stadium_geometry.dart';
 import 'stadium_palette.dart';
 
 class StadiumPainter extends CustomPainter {
-  StadiumPainter(this.camera, this.controller)
-    : super(repaint: Listenable.merge([camera, controller])) {
+  StadiumPainter(
+    this.camera,
+    this.controller, {
+    required this.pulse,
+    required this.activeSection,
+  }) : super(
+         repaint: Listenable.merge([camera, controller, pulse, activeSection]),
+       ) {
     _structure = _record(_drawStructure);
     _labels = _record(_drawSectionLabels);
     _rows = _record(_drawRows);
@@ -22,6 +29,8 @@ class StadiumPainter extends CustomPainter {
 
   final CameraController camera;
   final StadiumController controller;
+  final Animation<double> pulse;
+  final ValueListenable<StadiumSection?> activeSection;
   final _fill = Paint()..isAntiAlias = true;
   final _stroke = Paint()
     ..isAntiAlias = true
@@ -61,12 +70,18 @@ class StadiumPainter extends CustomPainter {
       ..quadraticBezierTo(226, 23, 277, 24)
       ..close();
 
-    _fill.color = const Color(0xFFD7E5F6);
-    canvas.drawPath(outline.shift(const Offset(0, 9)), _fill);
-    _fill.color = const Color(0xFFFDFEFF);
+    canvas.drawShadow(outline, const Color(0xFF233E86), 13, true);
+    _fill.color = const Color(0xFF93A9D8);
+    canvas.drawPath(outline.shift(const Offset(0, 10)), _fill);
+    _fill.shader = const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFFFFFFFF), Color(0xFFF4F8FF), Color(0xFFDBE6F8)],
+    ).createShader(stadium.bounds);
     canvas.drawPath(outline, _fill);
+    _fill.shader = null;
     _stroke
-      ..color = const Color(0xFFC5D7ED)
+      ..color = const Color(0xFFB5C7E8)
       ..strokeWidth = 2.5;
     canvas.drawPath(outline, _stroke);
     canvas.save();
@@ -74,8 +89,8 @@ class StadiumPainter extends CustomPainter {
     canvas.scale(.954, .937);
     canvas.translate(-360, -330);
     _stroke
-      ..color = const Color(0xFFDFE9F7)
-      ..strokeWidth = 3;
+      ..color = const Color(0xFFD0DEF5)
+      ..strokeWidth = 3.5;
     canvas.drawPath(outline, _stroke);
     canvas.restore();
 
@@ -83,10 +98,10 @@ class StadiumPainter extends CustomPainter {
       const Rect.fromLTRB(179, 196, 541, 464),
       const Radius.circular(37),
     );
-    _fill.color = const Color(0xFFE9F0F8);
+    _fill.color = const Color(0xFFE2EAF8);
     canvas.drawRRect(deck, _fill);
     _stroke
-      ..color = const Color(0xFFD6E4F4)
+      ..color = const Color(0xFFB7CBE6)
       ..strokeWidth = 2;
     canvas.drawRRect(deck.deflate(10), _stroke);
     _drawPitch(canvas);
@@ -94,20 +109,35 @@ class StadiumPainter extends CustomPainter {
     final sectionShape = StadiumGeometry.sectionShape;
     for (final section in stadium.sections) {
       _inSection(canvas, section, () {
-        _fill.color = const Color(0xFFDFE7F4);
-        canvas.drawRRect(sectionShape.shift(const Offset(0, 4)), _fill);
-        _fill.color = StadiumPalette.zone(section.type);
+        final ink = StadiumPalette.zoneInk(section.type);
+        final zone = StadiumPalette.zone(section.type);
+        _fill.color = ink.withValues(alpha: .18);
+        canvas.drawRRect(sectionShape.shift(const Offset(0, 5)), _fill);
+        _fill.color = Colors.white;
+        _fill.shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [zone, Color.lerp(zone, ink, .12)!],
+        ).createShader(sectionShape.outerRect);
         canvas.drawRRect(sectionShape, _fill);
+        _fill.shader = null;
+        _fill.color = Colors.white.withValues(alpha: .48);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTRB(-66, -63, 66, -45),
+            const Radius.circular(5),
+          ),
+          _fill,
+        );
         _stroke
-          ..color = StadiumPalette.zoneInk(section.type).withValues(alpha: .17)
+          ..color = ink.withValues(alpha: .25)
           ..strokeWidth = 1.3;
         canvas.drawRRect(sectionShape, _stroke);
         _stroke
           ..color = Colors.white.withValues(alpha: .86)
           ..strokeWidth = 1.5;
         canvas.drawLine(const Offset(-65, -45), const Offset(65, -45), _stroke);
-        _stroke.color = StadiumPalette.zoneInk(section.type)
-            .withValues(alpha: .08);
+        _stroke.color = ink.withValues(alpha: .13);
         for (var row = 0; row < 4; row++) {
           final y = -22.5 + row * 21;
           canvas.drawLine(Offset(-64, y), Offset(64, y), _stroke);
@@ -119,17 +149,26 @@ class StadiumPainter extends CustomPainter {
   void _drawPitch(Canvas canvas) {
     const pitch = StadiumGeometry.pitch;
     final grass = RRect.fromRectAndRadius(pitch, const Radius.circular(12));
+    _fill.color = const Color(0xFF123A45);
+    canvas.drawRRect(grass.inflate(5).shift(const Offset(0, 2)), _fill);
     canvas.save();
     canvas.clipRRect(grass);
     for (var stripe = 0; stripe < 10; stripe++) {
       _fill.color = stripe.isEven
-          ? const Color(0xFF299172)
-          : const Color(0xFF328268);
+          ? const Color(0xFF179777)
+          : const Color(0xFF217E6B);
       canvas.drawRect(
         Rect.fromLTWH(pitch.left + stripe * 30, pitch.top, 30, pitch.height),
         _fill,
       );
     }
+    _fill.shader = const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0x3BA6FAE2), Color(0x00000000), Color(0x44143E58)],
+    ).createShader(pitch);
+    canvas.drawRect(pitch, _fill);
+    _fill.shader = null;
     canvas.restore();
 
     final lines = pitch.deflate(12);
@@ -227,6 +266,15 @@ class StadiumPainter extends CustomPainter {
     canvas.scale(camera.scale);
     canvas.drawPicture(_structure);
     canvas.drawPicture(_labels);
+    final section = activeSection.value;
+    if (section != null && camera.zoom > 1.05) {
+      _inSection(canvas, section, () {
+        _stroke
+          ..color = StadiumPalette.blue.withValues(alpha: .65)
+          ..strokeWidth = 1.65;
+        canvas.drawRRect(StadiumGeometry.sectionShape.inflate(3.5), _stroke);
+      });
+    }
     final showNumbers = camera.scale >= 1.5;
     if (showNumbers) canvas.drawPicture(_rows);
 
@@ -238,7 +286,20 @@ class StadiumPainter extends CustomPainter {
       final matches = controller.matches(seat);
       final alpha = matches || focused ? 1.0 : .17;
       final color = StadiumPalette.status(status);
+      final progress = pulse.value;
+      if (focused && status == SeatStatus.selected && progress < 1) {
+        final radius =
+            Seat.radius + 3 + Curves.easeOutCubic.transform(progress) * 12;
+        _stroke
+          ..color = StadiumPalette.blue.withValues(alpha: (1 - progress) * .6)
+          ..strokeWidth = 2;
+        canvas.drawCircle(center, radius, _stroke);
+      }
       if (status == SeatStatus.selected || focused) {
+        _fill.color = (focused ? Colors.white : color).withValues(
+          alpha: alpha * .29,
+        );
+        canvas.drawCircle(center, Seat.radius + 3.1, _fill);
         _stroke
           ..color = (focused ? StadiumPalette.ink : color).withValues(
             alpha: alpha,
@@ -272,7 +333,10 @@ class StadiumPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant StadiumPainter oldDelegate) =>
-      oldDelegate.controller != controller || oldDelegate.camera != camera;
+      oldDelegate.controller != controller ||
+      oldDelegate.camera != camera ||
+      oldDelegate.pulse != pulse ||
+      oldDelegate.activeSection != activeSection;
 
   void dispose() {
     _structure.dispose();

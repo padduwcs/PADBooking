@@ -33,6 +33,14 @@ class StadiumFilters extends StatelessWidget {
                         showCheckmark: false,
                         backgroundColor: Colors.white,
                         selectedColor: const Color(0xFFE6EEFF),
+                        avatar: type == null
+                            ? null
+                            : Icon(
+                                Icons.circle,
+                                size: 8,
+                                color: StadiumPalette.zoneInk(type)
+                                    .withValues(alpha: .85),
+                              ),
                         side: BorderSide(
                           color: controller.sectionFilter == type
                               ? const Color(0xFFBACDFC)

@@ -3,18 +3,18 @@ import 'dart:ui';
 import '../domain/stadium.dart';
 
 abstract final class StadiumPalette {
-  static const blue = Color(0xFF2459E0);
-  static const ink = Color(0xFF132545);
-  static const muted = Color(0xFF526581);
-  static const border = Color(0xFFDCE5F1);
-  static const background = Color(0xFFF7F9FD);
-  static const map = Color(0xFFEDF4FD);
+  static const blue = Color(0xFF344DD8);
+  static const ink = Color(0xFF111F42);
+  static const muted = Color(0xFF526382);
+  static const border = Color(0xFFD9E3F4);
+  static const background = Color(0xFFF1F5FC);
+  static const map = Color(0xFFE4EDFC);
 
   static Color status(SeatStatus status) => switch (status) {
-    SeatStatus.available => const Color(0xFF5A94DE),
+    SeatStatus.available => const Color(0xFF629CE9),
     SeatStatus.selected => blue,
     SeatStatus.booked => const Color(0xFFADB9CA),
-    SeatStatus.locked => const Color(0xFF657087),
+    SeatStatus.locked => const Color(0xFF5D6985),
   };
 
   static Color zone(SectionType type) => switch (type) {

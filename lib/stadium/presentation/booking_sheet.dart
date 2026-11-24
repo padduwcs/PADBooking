@@ -72,7 +72,7 @@ class BookingSheet extends StatelessWidget {
                           width: 31,
                           height: 3,
                           decoration: BoxDecoration(
-                            color: StadiumPalette.border,
+                            color: const Color(0xFFBCCAF1),
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -83,13 +83,20 @@ class BookingSheet extends StatelessWidget {
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEAF0FF),
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFF647DF0),
+                                    StadiumPalette.blue,
+                                  ],
+                                ),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: const Icon(
                                 Icons.confirmation_number_outlined,
                                 size: 22,
-                                color: StadiumPalette.blue,
+                                color: Colors.white,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -107,31 +114,48 @@ class BookingSheet extends StatelessWidget {
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                  Text(
-                                    '${controller.selectedCount} vị trí đã chọn',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: StadiumPalette.muted,
+                                  AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 180),
+                                    child: Text(
+                                      '${controller.selectedCount} vị trí đã chọn',
+                                      key: ValueKey(controller.selectedCount),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: StadiumPalette.muted,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                             Flexible(
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  formatPrice(controller.total),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    color: StadiumPalette.blue,
-                                    fontWeight: FontWeight.w800,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    formatPrice(controller.total),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      color: StadiumPalette.blue,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
-                                ),
+                                  Text(
+                                    expanded ? 'Thu gọn' : 'Xem vé',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: StadiumPalette.muted,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(width: 5),

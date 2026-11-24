@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/stadium.dart';
@@ -24,18 +25,49 @@ class StadiumCanvas extends StatefulWidget {
 }
 
 class StadiumCanvasState extends State<StadiumCanvas>
-    with SingleTickerProviderStateMixin {
-  late final _painter = StadiumPainter(widget.camera, widget.controller);
+    with TickerProviderStateMixin {
+  late final _painter = StadiumPainter(
+    widget.camera,
+    widget.controller,
+    pulse: _pulse,
+    activeSection: _activeSection,
+  );
   late final _hitTester = SeatHitTester(widget.controller.stadium);
+  final _activeSection = ValueNotifier<StadiumSection?>(null);
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 530),
+    value: 1,
+  );
   late final _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 360),
+    duration: const Duration(milliseconds: 410),
   )..addListener(_animate);
 
   CameraPose? _from;
   CameraPose? _to;
   Offset? _previousFocal;
   double _previousScale = 1;
+  Seat? _lastFocus;
+  SeatStatus? _lastStatus;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onSelectionChanged);
+  }
+
+  void _onSelectionChanged() {
+    final seat = widget.controller.focused;
+    final status = seat == null ? null : widget.controller.statusOf(seat);
+    if ((seat != _lastFocus || status != _lastStatus) &&
+        status == SeatStatus.selected &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _pulse.forward(from: 0);
+    }
+    _lastFocus = seat;
+    _lastStatus = status;
+  }
 
   void _animate() {
     final t = Curves.easeInOutCubic.transform(_motion.value);
@@ -43,16 +75,33 @@ class StadiumCanvasState extends State<StadiumCanvas>
   }
 
   void _moveTo(CameraPose destination) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _motion.stop();
+      widget.camera.moveTo(destination);
+      return;
+    }
     _from = widget.camera.pose;
     _to = destination;
     _motion.forward(from: 0);
   }
 
-  void reset() => _moveTo(widget.camera.overview);
+  void reset() {
+    _activeSection.value = null;
+    _moveTo(widget.camera.overview);
+  }
 
-  void focusSeat(Seat seat) {
+  void focusSection(StadiumSection section) {
+    if (widget.controller.focused?.section != section) {
+      widget.controller.focus(null);
+    }
+    _activeSection.value = section;
+    _moveTo(CameraPose(section.center, 3.4));
+  }
+
+  void focusSeat(Seat seat, {double zoom = 4.7}) {
     widget.controller.focus(seat);
-    _moveTo(CameraPose(seat.worldCenter, 4.7));
+    _activeSection.value = seat.section;
+    _moveTo(CameraPose(seat.worldCenter, zoom));
   }
 
   void zoom(double factor) {
@@ -66,6 +115,10 @@ class StadiumCanvasState extends State<StadiumCanvas>
     final camera = widget.camera;
     final seat = _hitTester.at(point, camera, matches: controller.matches);
     if (seat != null) {
+      final status = controller.statusOf(seat);
+      if (status == SeatStatus.available || status == SeatStatus.selected) {
+        HapticFeedback.selectionClick();
+      }
       controller.activate(seat);
       return;
     }
@@ -77,7 +130,7 @@ class StadiumCanvasState extends State<StadiumCanvas>
         camera.zoom < 2.8 &&
         (controller.sectionFilter == null ||
             controller.sectionFilter == section.type)) {
-      _moveTo(CameraPose(section.center, 3.4));
+      focusSection(section);
     }
   }
 
@@ -133,8 +186,11 @@ class StadiumCanvasState extends State<StadiumCanvas>
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onSelectionChanged);
     _motion.dispose();
     _painter.dispose();
+    _pulse.dispose();
+    _activeSection.dispose();
     super.dispose();
   }
 }

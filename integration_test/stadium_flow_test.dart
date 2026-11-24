@@ -200,6 +200,30 @@ void main() {
     expect(controller.focused, firstSeat);
     expect(controller.statusOf(firstSeat), SeatStatus.booked);
     await _chapter('booked-recheck', 4);
+
+    await tester.tap(find.byKey(const Key('pick-section')));
+    await tester.pumpAndSettle();
+    await _chapter('section-list', 4);
+    await tester.tap(find.byKey(const ValueKey('quick-section-V2')));
+    await tester.pumpAndSettle();
+    expect(camera.zoom, closeTo(3.4, .001));
+    expect(camera.pose.center.dy, greaterThan(400));
+    await _chapter('section-jump', 4);
+
+    await tester.tap(find.byKey(const Key('find-adjacent')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tìm vị trí liền nhau'), findsOneWidget);
+    expect(controller.selectedCount, 0);
+    await _chapter('adjacent-search', 5);
+    await tester.tap(find.byKey(const Key('accept-adjacent-seats')));
+    await tester.pumpAndSettle();
+    final group = controller.selected.toList();
+    expect(group, hasLength(2));
+    expect(group.first.section, group.last.section);
+    expect(group.first.row, group.last.row);
+    expect(group.last.number - group.first.number, 1);
+    expect(camera.zoom, closeTo(4.1, .001));
+    await _chapter('adjacent-selected', 5);
     await _chapter('end', 1);
   });
 }

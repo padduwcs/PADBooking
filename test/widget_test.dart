@@ -36,6 +36,34 @@ Future<void> tapSeat(WidgetTester tester, String id) async {
 }
 
 void main() {
+  testWidgets('quick actions fly to a section and select a suggested group', (
+    tester,
+  ) async {
+    await launch(tester);
+    final map = canvas(tester);
+    await tester.tap(find.byKey(const Key('pick-section')));
+    await tester.pumpAndSettle();
+    expect(find.text('Chọn khán đài'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('quick-section-V2')));
+    await tester.pumpAndSettle();
+    expect(map.camera.zoom, closeTo(3.4, .001));
+    expect(map.camera.pose.center.dy, greaterThan(400));
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'VIP'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('find-adjacent')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tìm vị trí liền nhau'), findsOneWidget);
+    expect(map.controller.selectedCount, 0);
+    await tester.tap(find.byKey(const Key('accept-adjacent-seats')));
+    await tester.pumpAndSettle();
+    expect(map.camera.zoom, closeTo(4.1, .001));
+    expect(map.controller.selectedCount, 2);
+    expect(map.controller.sectionFilter, SectionType.vip);
+    expect(map.controller.total, 2400000);
+    expect(find.text('2 vị trí đã chọn'), findsOneWidget);
+  });
+
   testWidgets('shows legend, controls and a usable empty booking list', (
     tester,
   ) async {
