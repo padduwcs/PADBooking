@@ -4,6 +4,7 @@ import '../domain/stadium.dart';
 import '../rendering/stadium_palette.dart';
 import '../state/stadium_controller.dart';
 import 'currency.dart';
+import 'seat_view.dart';
 
 void showSeatDetails(
   BuildContext context,
@@ -71,6 +72,15 @@ void showSeatDetails(
                     ),
                   ),
                 ],
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => showSeatView(context, seat),
+                    icon: const Icon(Icons.visibility_outlined, size: 19),
+                    label: const Text('Xem góc nhìn'),
+                  ),
+                ),
               ],
             );
           },
