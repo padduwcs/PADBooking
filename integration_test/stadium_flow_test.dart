@@ -177,6 +177,10 @@ void main() {
     expect(_item(firstSeat), findsOneWidget);
     expect(controller.selected.single, firstSeat);
     expect(tester.getSize(_surface).height, greaterThan(140));
+    expect(
+      tester.getRect(find.byKey(BookingSheet.confirmKey)).bottom,
+      lessThan(tester.getRect(find.byType(BookingSheet)).bottom),
+    );
     expect(tester.takeException(), isNull);
     await _chapter('landscape', 7);
     await _orient(tester, DeviceOrientation.portraitUp);

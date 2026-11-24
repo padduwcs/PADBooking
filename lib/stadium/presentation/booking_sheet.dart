@@ -19,6 +19,7 @@ class BookingSheet extends StatelessWidget {
   });
 
   static const collapsedHeight = 76.0;
+  static const _pinnedConfirmHeight = collapsedHeight + 80;
   static const toggleKey = Key('booking-toggle');
   static const confirmKey = Key('booking-confirm');
 
@@ -131,31 +132,34 @@ class BookingSheet extends StatelessWidget {
                               ),
                             ),
                             Flexible(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    formatPrice(controller.total),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      color: StadiumPalette.blue,
-                                      fontWeight: FontWeight.w900,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      formatPrice(controller.total),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        color: StadiumPalette.blue,
+                                        fontWeight: FontWeight.w900,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    expanded ? 'Thu gọn' : 'Xem vé',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      color: StadiumPalette.muted,
-                                      fontWeight: FontWeight.w700,
+                                    Text(
+                                      expanded ? 'Thu gọn' : 'Xem vé',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        color: StadiumPalette.muted,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(width: 5),
@@ -185,13 +189,13 @@ class BookingSheet extends StatelessWidget {
                         child: _BookingItems(
                           controller: controller,
                           onFocus: onFocus,
-                          footer: constraints.maxHeight < collapsedHeight + 110
+                          footer: constraints.maxHeight < _pinnedConfirmHeight
                               ? _confirmButton()
                               : null,
                         ),
                       ),
                     ),
-                    if (constraints.maxHeight >= collapsedHeight + 110)
+                    if (constraints.maxHeight >= _pinnedConfirmHeight)
                       _confirmButton(),
                   ],
                 ),

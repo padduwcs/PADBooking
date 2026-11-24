@@ -5,11 +5,16 @@ import '../rendering/stadium_palette.dart';
 import '../state/stadium_controller.dart';
 
 class StadiumFilters extends StatelessWidget {
-  const StadiumFilters({super.key, required this.controller});
+  const StadiumFilters({
+    super.key,
+    required this.controller,
+    required this.showZoneMarks,
+  });
 
   static const statusKey = Key('status-filter');
 
   final StadiumController controller;
+  final bool showZoneMarks;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +38,7 @@ class StadiumFilters extends StatelessWidget {
                         showCheckmark: false,
                         backgroundColor: Colors.white,
                         selectedColor: const Color(0xFFE6EEFF),
-                        avatar: type == null
+                        avatar: type == null || !showZoneMarks
                             ? null
                             : Icon(
                                 Icons.circle,

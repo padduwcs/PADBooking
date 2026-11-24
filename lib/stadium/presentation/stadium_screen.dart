@@ -163,7 +163,10 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
             onFocus: (seat) => _canvas.currentState?.focusSeat(seat),
             onConfirm: _confirm,
           );
-          final filters = StadiumFilters(controller: _controller);
+          final filters = StadiumFilters(
+            controller: _controller,
+            showZoneMarks: !wide && constraints.maxWidth >= 355,
+          );
           final title = AuroraHeader(
             compact: compact || _expanded.value,
             sections: _controller.stadium.sections.length,
