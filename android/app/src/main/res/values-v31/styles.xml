@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/pad_espresso</item>
+        <item name="android:windowSplashScreenBackground">@color/pad_espresso</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/padbooking_mark</item>
+        <item name="android:statusBarColor">@color/pad_espresso</item>
+        <item name="android:navigationBarColor">@color/pad_espresso</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

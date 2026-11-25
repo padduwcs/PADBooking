@@ -1,8 +1,12 @@
-# PADBooking · Trống Đồng
+# PADBooking
+
+**Position Allocation & Digital Booking**
 
 Ứng dụng Flutter cho Android mô phỏng sơ đồ chỗ ngồi lấy cảm hứng từ sân vận động VinFast – Trống Đồng tại Hà Nội. Người dùng đi từ toàn cảnh tới khán đài, chọn ghế, xem hướng nhìn ra sân và xác nhận đặt vé giả lập. Đây là bài giữa kỳ học phần **Phát triển phần mềm cho thiết bị di động** với đề tài **Interactive Spatial Map**. [Tham chiếu kiến trúc sân vận động](https://www.vingroup.net/tin-tuc-su-kien/bai-viet/10106/vingroup-va-legends-global-cong-bo-quan-he-doi-tac-chien-luoc-ve-san-van-dong-vinfast-trong-dong).
 
 Bản 2.1 dựng lại vành mái gần tròn và bốn khán đài chính từ phối cảnh công khai và ảnh công trường. Các tầng, mã khu và vị trí đặt vé là mô phỏng phục vụ bài thi. [Phối cảnh ghi nguồn Vingroup](https://nqs.1cdn.vn/2026/08/14/1850_anh-man-hinh-2026-08-14-luc-08.10.33.png) · [Ảnh flycam ngày 19/11/2026](https://1thegioi.vn/dai-cong-truong-san-van-dong-vinfast-trong-dong-truoc-gio-g-nang-mai-vom-hon-40-000-tan-261819.html).
+
+Bản 2.2 dùng biểu tượng trống đồng và chữ PADBooking từ logo do chủ dự án thiết kế. Tông nâu espresso và vàng đồng đi từ màn khởi động tới thanh đặt vé. Sơ đồ dùng nền kem, các tông phân khu và ký hiệu trạng thái rõ ràng. [Logo SVG gốc](assets/branding/PADBooking.svg).
 
 ## Chạy ứng dụng
 
@@ -21,7 +25,7 @@ Thay `emulator-5554` bằng thiết bị đang dùng. Có thể mở thư mục 
 flutter build apk --release
 ```
 
-APK đa kiến trúc nằm ở `build/app/outputs/flutter-apk/app-release.apk`. Cấu hình ký debug của mẫu Flutter phục vụ việc cài thử. [Bản phát hành 2.1.0](https://github.com/padduwcs/PADBooking/releases/tag/v2.1.0) · [Tải APK](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-2.1.0.apk).
+APK đa kiến trúc nằm ở `build/app/outputs/flutter-apk/app-release.apk`. Cấu hình ký debug của mẫu Flutter phục vụ việc cài thử. [APK 2.2.0 trên máy phát triển](artifacts/PADBooking-2.2.0.apk) · [Bản phát hành 2.1.0 trên GitHub](https://github.com/padduwcs/PADBooking/releases/tag/v2.1.0).
 
 ## Luồng sử dụng
 
@@ -92,15 +96,16 @@ flutter test integration_test/stadium_flow_test.dart -d emulator-5554
 flutter drive --profile -d emulator-5554 --driver=integration_test/driver.dart --target=integration_test/performance_test.dart
 ```
 
-[Video trình diễn Trống Đồng](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-demo-2.1.0.mp4) · [Báo cáo kiểm thử](TEST_REPORT.md).
+[Video trình diễn bản 2.1](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-demo-2.1.0.mp4) · [Ảnh giao diện 2.2 trên máy phát triển](artifacts/PADBooking-overview-2.2.0.png) · [Báo cáo kiểm thử](TEST_REPORT.md).
 
-Video đi qua toàn cảnh, phóng vào khán đài, pinch và kéo, chọn và bỏ chọn, đồng bộ bảng vé, lọc, đặt lại góc nhìn, xoay màn hình và xác nhận vé. APK, video và ảnh kiểm tra nằm trong bản phát hành GitHub. Người xem cần quyền truy cập repo riêng tư.
+Video đi qua toàn cảnh, phóng vào khán đài, pinch và kéo, chọn và bỏ chọn, đồng bộ bảng vé, lọc, đặt lại góc nhìn, xoay màn hình và xác nhận vé. Người xem video trên GitHub cần quyền truy cập repo riêng tư.
 
 ## Nhật ký sử dụng AI Agent
 
 - **Công cụ và phạm vi.** OpenAI Codex đọc đề thi, triển khai bản Aurora, viết phần dữ liệu, điều khiển camera, Canvas, luồng chọn vé cùng các bài kiểm thử và tài liệu. Bản 1.1 thêm tìm ghế liền nhau, lối tắt khán đài và góc nhìn mô phỏng.
 - **Nâng cấp Trống Đồng.** Sau khi đối chiếu video tham khảo với đề, Codex thay các khối ghế chữ nhật bằng vành khán đài cong. Agent cập nhật hit-testing, bố cục dọc/ngang, nhận diện, bảng vé, chi tiết và góc nhìn ngay trong chi tiết. Mã vị trí và dữ liệu đặt vé được giữ ổn định.
 - **Đối chiếu công trình.** Bản 2.1 dùng phối cảnh để chỉnh vành mái, dùng ảnh flycam để tổ chức bốn khán đài. Sau khi tính khoảng cách giữa các tâm ghế, Codex giảm tỷ lệ mặt sân và bố trí hàng so le để vùng chạm của hai ghế không chồng nhau. Unit test kiểm tra khoảng cách của toàn bộ 200 vị trí.
+- **Nhận diện PADBooking.** Ở bản 2.2, Codex tách biểu tượng và chữ từ SVG do chủ dự án cung cấp, tạo biến thể biểu tượng Android và áp dụng bảng màu nhận diện cho các màn hình đã có.
 - **Lỗi và cách điều chỉnh.** Khi lọc Còn trống, ghế được chọn từng rời khỏi vùng tương tác của bộ lọc. Bản nâng cấp dùng cùng điều kiện hiển thị cho Canvas và hit-testing để ghế đã chọn trong loại khu hiện hành vẫn chạm bỏ chọn được. Bài tích hợp trên emulator phát hiện nút xác nhận bị cắt trong chế độ ngang. Phần đầu màn hình ngang đã được rút gọn để dành chỗ cố định cho nút khi đủ chiều cao.
 - **Xác minh.** Chạy phân tích tĩnh, unit/widget test, thử pan và pinch trên emulator bằng hai con trỏ, xoay màn hình thật qua Android, đo profile, kiểm tra ảnh và chạy APK release. Số liệu và phạm vi kiểm tra ở báo cáo.
 - **Phần sinh viên cần nắm.** Giải thích phép đổi tọa độ, dung sai chạm, cách vẽ đường bao khán đài, đồng bộ bộ lọc và bảng vé. Tự thao tác trên thiết bị dùng khi bảo vệ và kiểm tra quyền truy cập các liên kết nộp bài.

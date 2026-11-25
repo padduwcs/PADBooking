@@ -124,7 +124,7 @@ class _SeatViewPainter extends CustomPainter {
       _paint..color = StadiumPalette.concourse,
     );
 
-    band(1, 65, 1.12, 87, const Color(0xFFAF916B));
+    band(1, 65, 1.12, 87, StadiumPalette.bronze);
     band(
       StadiumGeometry.roofInner,
       81,

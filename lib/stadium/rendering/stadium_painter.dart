@@ -112,7 +112,7 @@ class StadiumPainter extends CustomPainter {
     final perimeter = StadiumGeometry.ring(StadiumGeometry.roofEdge);
     canvas.drawPath(
       perimeter.shift(const Offset(0, 5)),
-      _fill..color = const Color(0xFF9A7552),
+      _fill..color = StadiumPalette.bronze,
     );
     canvas.drawPath(perimeter, _fill..color = StadiumPalette.roof);
     canvas.drawPath(
@@ -163,7 +163,7 @@ class StadiumPainter extends CustomPainter {
   void _drawPitch(Canvas canvas) {
     const pitch = StadiumGeometry.pitch;
     final base = RRect.fromRectAndRadius(pitch, const Radius.circular(5));
-    canvas.drawRRect(base.inflate(5), _fill..color = const Color(0xFFC8D1BA));
+    canvas.drawRRect(base.inflate(5), _fill..color = StadiumPalette.pitchApron);
     canvas.save();
     canvas.clipRRect(base);
     final stripeWidth = pitch.width / 10;
@@ -277,7 +277,10 @@ class StadiumPainter extends CustomPainter {
             (filter != null && entry.key.type != filter)) {
           continue;
         }
-        canvas.drawPath(entry.value, _fill..color = const Color(0x11993F20));
+        canvas.drawPath(
+          entry.value,
+          _fill..color = StadiumPalette.accent.withValues(alpha: .075),
+        );
         canvas.drawPath(
           entry.value,
           _stroke

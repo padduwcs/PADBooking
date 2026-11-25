@@ -30,7 +30,7 @@ class StadiumBookingApp extends StatelessWidget {
       surfaceContainerHighest: StadiumPalette.map,
     );
     return MaterialApp(
-      title: 'Trống Đồng',
+      title: 'PADBooking',
       debugShowCheckedModeBanner: false,
       restorationScopeId: 'stadium-booking',
       theme: ThemeData(
@@ -52,7 +52,7 @@ class StadiumBookingApp extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
           dragHandleColor: StadiumPalette.bronze,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
           ),
         ),
         dialogTheme: const DialogThemeData(

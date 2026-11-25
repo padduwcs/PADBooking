@@ -1,7 +1,7 @@
 name: stadium_booking
-description: "Sơ đồ sân vận động tương tác và đặt vé giả lập."
+description: "PADBooking · Position Allocation & Digital Booking."
 publish_to: none
-version: 2.1.0+4
+version: 2.2.0+5
 
 environment:
   sdk: ^3.14.0
@@ -22,6 +22,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
+    - assets/branding/emblem.png
+    - assets/branding/wordmark.png
   fonts:
     - family: Be Vietnam Pro
       fonts:

@@ -100,6 +100,10 @@ class BookingSheet extends StatelessWidget {
       child: FilledButton(
         key: confirmKey,
         onPressed: controller.selectedCount == 0 ? null : onConfirm,
+        style: FilledButton.styleFrom(
+          backgroundColor: StadiumPalette.gold,
+          foregroundColor: StadiumPalette.dark,
+        ),
         child: const Text('Xác nhận đặt vé'),
       ),
     ),
@@ -138,7 +142,7 @@ class _BookingSummary extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.confirmation_number_outlined,
-                  color: Color(0xFFDBB395),
+                  color: StadiumPalette.onDark,
                   size: 22,
                 ),
                 const SizedBox(width: 9),
@@ -153,7 +157,7 @@ class _BookingSummary extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: StadiumPalette.onDark,
+                          color: StadiumPalette.gold,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -179,7 +183,7 @@ class _BookingSummary extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: StadiumPalette.onDark,
+                        color: StadiumPalette.gold,
                       ),
                     ),
                   ),

@@ -10,12 +10,12 @@ import '../rendering/stadium_palette.dart';
 import '../state/camera_controller.dart';
 import '../state/stadium_controller.dart';
 import 'booking_sheet.dart';
+import 'brand_header.dart';
 import 'currency.dart';
 import 'seat_details.dart';
 import 'stadium_canvas.dart';
 import 'stadium_filters.dart';
 import 'stadium_quick_actions.dart';
-import 'venue_header.dart';
 
 class StadiumScreen extends StatefulWidget {
   const StadiumScreen({super.key});
@@ -109,85 +109,100 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: SystemUiOverlayStyle.dark,
+    value: const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+    ),
     child: Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final wide =
-                constraints.maxWidth >= 600 &&
-                constraints.maxWidth > constraints.maxHeight;
-            final compact = wide || constraints.maxHeight < 620;
-            final filters = StadiumFilters(
-              controller: _controller,
-              onPickSection: _pickSection,
-              onFindSeats: _findSeats,
-            );
-            final map = _MapPanel(
-              canvas: _canvas,
-              controller: _controller,
-              camera: _camera,
-              activeStand: _activeStand,
-            );
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                VenueHeader(compact: compact, inline: wide),
-                const Divider(height: 1),
-                if (wide)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: map),
-                          const SizedBox(width: 12),
-                          SizedBox(
-                            width: (constraints.maxWidth * .36).clamp(284, 330),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                filters,
-                                const StadiumLegend(),
-                                Expanded(
-                                  child: LayoutBuilder(
-                                    builder: (context, space) => Align(
-                                      alignment: Alignment.bottomCenter,
-                                      child: _booking(space.maxHeight),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final safe = MediaQuery.paddingOf(context);
+          final width = constraints.maxWidth - safe.horizontal;
+          final height = constraints.maxHeight - safe.vertical;
+          final wide = width >= 600 && width > height;
+          final compact = wide || height < 620;
+          final filters = StadiumFilters(
+            controller: _controller,
+            onPickSection: _pickSection,
+            onFindSeats: _findSeats,
+          );
+          final map = _MapPanel(
+            canvas: _canvas,
+            controller: _controller,
+            camera: _camera,
+            activeStand: _activeStand,
+            compact: wide,
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              BrandHeader(compact: compact, inline: wide),
+              Expanded(
+                child: SafeArea(
+                  top: false,
+                  child: wide
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: map),
+                              const SizedBox(width: 12),
+                              SizedBox(
+                                width: (width * .36).clamp(284, 330),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    filters,
+                                    const StadiumLegend(),
+                                    Expanded(
+                                      child: LayoutBuilder(
+                                        builder: (context, space) => Align(
+                                          alignment: Alignment.bottomCenter,
+                                          child: _booking(space.maxHeight),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
-                  )
-                else ...[
-                  filters,
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
-                      child: map,
-                    ),
-                  ),
-                  const StadiumLegend(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                    child: _booking(
-                      math.min(
-                        286,
-                        constraints.maxHeight * (compact ? .28 : .34),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            );
-          },
-        ),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            filters,
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  2,
+                                  12,
+                                  0,
+                                ),
+                                child: map,
+                              ),
+                            ),
+                            const StadiumLegend(),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                              child: _booking(
+                                math.min(286, height * (compact ? .28 : .34)),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     ),
   );
@@ -209,25 +224,32 @@ class _MapPanel extends StatelessWidget {
     required this.controller,
     required this.camera,
     required this.activeStand,
+    required this.compact,
   });
 
   final GlobalKey<StadiumCanvasState> canvas;
   final StadiumController controller;
   final CameraController camera;
   final ValueNotifier<StadiumStand?> activeStand;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Material(
     color: StadiumPalette.map,
     clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      side: const BorderSide(color: StadiumPalette.border),
-      borderRadius: BorderRadius.circular(10),
+    shape: const RoundedRectangleBorder(
+      side: BorderSide(color: StadiumPalette.border),
+      borderRadius: BorderRadius.all(Radius.circular(10)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _MapHeading(controller: controller, activeStand: activeStand),
+        _MapHeading(
+          controller: controller,
+          activeStand: activeStand,
+          compact: compact,
+        ),
+        const Divider(height: 1),
         Expanded(
           child: StadiumCanvas(
             key: canvas,
@@ -257,10 +279,15 @@ class _MapPanel extends StatelessWidget {
 }
 
 class _MapHeading extends StatelessWidget {
-  const _MapHeading({required this.controller, required this.activeStand});
+  const _MapHeading({
+    required this.controller,
+    required this.activeStand,
+    required this.compact,
+  });
 
   final StadiumController controller;
   final ValueListenable<StadiumStand?> activeStand;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -279,23 +306,41 @@ class _MapHeading extends StatelessWidget {
         (0, _, _) => 'Không có vị trí phù hợp',
         (_, final status?, _) => status.label,
         (_, _, final stand?) => stand.label,
-        _ => 'Toàn cảnh',
+        _ => 'Trống Đồng',
       };
-      return SizedBox(
-        height: 40,
+      final subtitle = title == 'Trống Đồng'
+          ? 'Hà Nội · Sơ đồ mô phỏng'
+          : 'Sân vận động Trống Đồng';
+      return ColoredBox(
+        color: StadiumPalette.paper,
         child: Padding(
-          padding: const EdgeInsets.only(left: 12, right: 7),
+          padding: EdgeInsets.fromLTRB(12, compact ? 4 : 8, 9, compact ? 4 : 8),
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: compact ? 14 : 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: StadiumPalette.muted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (hasFilter)
@@ -303,6 +348,8 @@ class _MapHeading extends StatelessWidget {
                   onPressed: controller.clearFilters,
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(44, 34),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     textStyle: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -313,11 +360,22 @@ class _MapHeading extends StatelessWidget {
               else
                 Padding(
                   padding: const EdgeInsets.only(right: 5),
-                  child: Text(
-                    '$positionCount vị trí',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: StadiumPalette.muted,
+                  child: Text.rich(
+                    TextSpan(
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: StadiumPalette.muted,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: '$positionCount',
+                          style: const TextStyle(
+                            color: StadiumPalette.accent,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const TextSpan(text: ' vị trí'),
+                      ],
                     ),
                   ),
                 ),

@@ -64,21 +64,19 @@ class StadiumFilters extends StatelessWidget {
                     onSelected: (selected) =>
                         controller.setSectionFilter(selected ? type : null),
                     showCheckmark: false,
-                    backgroundColor: Colors.transparent,
-                    selectedColor: StadiumPalette.dark,
+                    backgroundColor: StadiumPalette.paper,
+                    selectedColor: StadiumPalette.accentWash,
                     visualDensity: VisualDensity.compact,
                     avatar: type == null
                         ? null
                         : Icon(
                             Icons.circle,
                             size: 7,
-                            color: controller.sectionFilter == type
-                                ? StadiumPalette.zone(type)
-                                : StadiumPalette.zoneInk(type),
+                            color: StadiumPalette.zoneInk(type),
                           ),
                     side: BorderSide(
                       color: controller.sectionFilter == type
-                          ? StadiumPalette.dark
+                          ? StadiumPalette.bronze
                           : StadiumPalette.border,
                     ),
                     labelPadding: const EdgeInsets.symmetric(horizontal: 2),
@@ -86,7 +84,7 @@ class StadiumFilters extends StatelessWidget {
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       color: controller.sectionFilter == type
-                          ? StadiumPalette.onDark
+                          ? StadiumPalette.accent
                           : StadiumPalette.ink,
                     ),
                     shape: RoundedRectangleBorder(
