@@ -18,7 +18,7 @@ class SeatHitTester {
 
     final world = camera.toWorld(screen);
     // Cap the extra area in both coordinate spaces to preserve aisle gaps.
-    final tolerance = math.min(2.4, 3 / camera.scale);
+    final tolerance = math.min(1.4, 3 / camera.scale);
     final radius = Seat.radius + tolerance;
     var nearestDistance = radius * radius;
     Seat? nearest;

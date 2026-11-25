@@ -1,27 +1,57 @@
-import 'dart:math' as math;
-
 import '../domain/stadium.dart';
 import '../domain/stadium_geometry.dart';
 
 Stadium createMockStadium() {
-  // Keep the inventory order and IDs stable for restored bookings.
-  final sections = [
-    for (final (id, type, eighthTurn) in [
-      ('V1', SectionType.vip, -2),
-      ('V2', SectionType.vip, 2),
-      ('S1', SectionType.standard, -3),
-      ('S2', SectionType.standard, -1),
-      ('S3', SectionType.standard, 1),
-      ('S4', SectionType.standard, 3),
-      ('T1', SectionType.standing, 4),
-      ('T2', SectionType.standing, 0),
-    ])
-      StadiumSection(
-        id: id,
-        type: type,
-        angle: eighthTurn * math.pi / 4,
-        center: StadiumGeometry.ringPoint(eighthTurn * math.pi / 4, .5),
-      ),
+  // Keep inventory order, IDs, prices and status seeds for restored bookings.
+  const sections = [
+    StadiumSection(
+      id: 'V1',
+      type: SectionType.vip,
+      stand: StadiumStand.a,
+      tier: StadiumTier.lower,
+    ),
+    StadiumSection(
+      id: 'V2',
+      type: SectionType.vip,
+      stand: StadiumStand.c,
+      tier: StadiumTier.lower,
+    ),
+    StadiumSection(
+      id: 'S1',
+      type: SectionType.standard,
+      stand: StadiumStand.a,
+      tier: StadiumTier.upper,
+    ),
+    StadiumSection(
+      id: 'S2',
+      type: SectionType.standard,
+      stand: StadiumStand.b,
+      tier: StadiumTier.upper,
+    ),
+    StadiumSection(
+      id: 'S3',
+      type: SectionType.standard,
+      stand: StadiumStand.c,
+      tier: StadiumTier.upper,
+    ),
+    StadiumSection(
+      id: 'S4',
+      type: SectionType.standard,
+      stand: StadiumStand.d,
+      tier: StadiumTier.upper,
+    ),
+    StadiumSection(
+      id: 'T1',
+      type: SectionType.standing,
+      stand: StadiumStand.d,
+      tier: StadiumTier.lower,
+    ),
+    StadiumSection(
+      id: 'T2',
+      type: SectionType.standing,
+      stand: StadiumStand.b,
+      tier: StadiumTier.lower,
+    ),
   ];
 
   return Stadium(

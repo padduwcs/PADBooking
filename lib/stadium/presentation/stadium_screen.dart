@@ -28,7 +28,7 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
   final _canvas = GlobalKey<StadiumCanvasState>();
   final _savedBooking = RestorableString('');
   final _expanded = RestorableBool(false);
-  final _activeSection = ValueNotifier<StadiumSection?>(null);
+  final _activeStand = ValueNotifier<StadiumStand?>(null);
   late final _controller = StadiumController(createMockStadium());
   late final _camera = CameraController(_controller.stadium.bounds);
 
@@ -37,13 +37,15 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
 
   void _saveBooking() {
     _savedBooking.value = _controller.restorationState;
-    final section = _activeSection.value;
+    final stand = _activeStand.value;
     final filter = _controller.sectionFilter;
-    if (section != null &&
+    if (stand != null &&
         filter != null &&
-        section.type != filter &&
-        _controller.focused?.section != section) {
-      _activeSection.value = null;
+        _controller.focused?.section.stand != stand &&
+        !_controller.stadium.sections.any(
+          (section) => section.stand == stand && section.type == filter,
+        )) {
+      _activeStand.value = null;
     }
   }
 
@@ -125,7 +127,7 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
               canvas: _canvas,
               controller: _controller,
               camera: _camera,
-              activeSection: _activeSection,
+              activeStand: _activeStand,
             );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -196,7 +198,7 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
     _camera.dispose();
     _savedBooking.dispose();
     _expanded.dispose();
-    _activeSection.dispose();
+    _activeStand.dispose();
     super.dispose();
   }
 }
@@ -206,13 +208,13 @@ class _MapPanel extends StatelessWidget {
     required this.canvas,
     required this.controller,
     required this.camera,
-    required this.activeSection,
+    required this.activeStand,
   });
 
   final GlobalKey<StadiumCanvasState> canvas;
   final StadiumController controller;
   final CameraController camera;
-  final ValueNotifier<StadiumSection?> activeSection;
+  final ValueNotifier<StadiumStand?> activeStand;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -225,13 +227,13 @@ class _MapPanel extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _MapHeading(controller: controller, activeSection: activeSection),
+        _MapHeading(controller: controller, activeStand: activeStand),
         Expanded(
           child: StadiumCanvas(
             key: canvas,
             camera: camera,
             controller: controller,
-            activeSection: activeSection,
+            activeStand: activeStand,
           ),
         ),
         const Divider(height: 1),
@@ -242,7 +244,7 @@ class _MapPanel extends StatelessWidget {
               Expanded(
                 child: _SeatReadout(
                   controller: controller,
-                  activeSection: activeSection,
+                  activeStand: activeStand,
                 ),
               ),
               _MapControls(canvas: canvas),
@@ -255,28 +257,28 @@ class _MapPanel extends StatelessWidget {
 }
 
 class _MapHeading extends StatelessWidget {
-  const _MapHeading({required this.controller, required this.activeSection});
+  const _MapHeading({required this.controller, required this.activeStand});
 
   final StadiumController controller;
-  final ValueListenable<StadiumSection?> activeSection;
+  final ValueListenable<StadiumStand?> activeStand;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([controller, activeSection]),
+    listenable: Listenable.merge([controller, activeStand]),
     builder: (context, _) {
-      final section = activeSection.value;
+      final stand = activeStand.value;
       final status = controller.statusFilter;
       final hasFilter = controller.hasFilter;
       final matches = hasFilter ? controller.matchingCount : null;
-      final positionCount = section == null
+      final positionCount = stand == null
           ? controller.stadium.seats.length
           : controller.stadium.seats
-                .where((seat) => seat.section == section)
+                .where((seat) => seat.section.stand == stand)
                 .length;
-      final title = switch ((matches, status, section)) {
+      final title = switch ((matches, status, stand)) {
         (0, _, _) => 'Không có vị trí phù hợp',
         (_, final status?, _) => status.label,
-        (_, _, final section?) => '${section.id} · ${section.type.label}',
+        (_, _, final stand?) => stand.label,
         _ => 'Toàn cảnh',
       };
       return SizedBox(
@@ -328,22 +330,22 @@ class _MapHeading extends StatelessWidget {
 }
 
 class _SeatReadout extends StatelessWidget {
-  const _SeatReadout({required this.controller, required this.activeSection});
+  const _SeatReadout({required this.controller, required this.activeStand});
 
   final StadiumController controller;
-  final ValueListenable<StadiumSection?> activeSection;
+  final ValueListenable<StadiumStand?> activeStand;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([controller, activeSection]),
+    listenable: Listenable.merge([controller, activeStand]),
     builder: (context, _) {
       final seat = controller.focused;
       if (seat == null) {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
-            activeSection.value == null
-                ? 'Chạm mã khu để phóng to'
+            activeStand.value == null
+                ? 'Chạm A–D để xem khán đài'
                 : 'Chạm ghế để chọn',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,

@@ -45,10 +45,13 @@ void main() {
     await tester.tap(find.byKey(const Key('pick-section')));
     await tester.pumpAndSettle();
     expect(find.text('Chọn khán đài'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('quick-section-V2')));
+    final lowerC = find.byKey(const ValueKey('quick-section-V2'));
+    await tester.ensureVisible(lowerC);
+    await tester.tap(lowerC);
     await tester.pumpAndSettle();
-    expect(map.camera.zoom, closeTo(3.4, .001));
-    expect(map.camera.pose.center.dy, greaterThan(400));
+    expect(map.camera.zoom, greaterThan(1.7));
+    expect(map.activeStand.value, StadiumStand.c);
+    expect(map.camera.pose.center.dy, greaterThan(StadiumGeometry.middle.dy));
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'VIP'));
     await tester.pumpAndSettle();
@@ -161,19 +164,20 @@ void main() {
       expect(map.camera.zoom, closeTo(1.45, 1e-9));
       await tester.tap(find.byTooltip('Thu nhỏ'));
       await tester.pumpAndSettle();
-      final zone = map.controller.stadium.sections.first;
-      final label = StadiumGeometry.labelCenter(zone);
+      final label = StadiumGeometry.standLabelCenter(StadiumStand.a);
       await tester.tapAt(
         tester.getTopLeft(surface) + map.camera.toScreen(label),
       );
       await tester.pumpAndSettle();
-      expect(map.camera.zoom, closeTo(3.4, 1e-9));
+      expect(map.camera.zoom, greaterThan(1.7));
+      expect(map.activeStand.value, StadiumStand.a);
       await tester.tap(find.byTooltip('Đặt lại góc nhìn'));
       await tester.pump(const Duration(milliseconds: 120));
       await tester.pump(const Duration(milliseconds: 100));
       expect(map.camera.zoom, greaterThan(1));
       await tester.pumpAndSettle();
       expect(map.camera.zoom, closeTo(1, 1e-9));
+      expect(map.activeStand.value, isNull);
       expect(map.controller.sectionFilter, SectionType.vip);
       expect(map.controller.selectedCount, 1);
     },

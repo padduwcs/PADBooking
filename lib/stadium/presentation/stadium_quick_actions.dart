@@ -13,6 +13,10 @@ Future<StadiumSection?> pickStadiumSection(
   final sections = controller.stadium.sections
       .where((section) => type == null || section.type == type)
       .toList(growable: false);
+  final stands = {
+    for (final stand in StadiumStand.values)
+      stand: sections.where((section) => section.stand == stand).toList(),
+  }..removeWhere((_, blocks) => blocks.isEmpty);
   return showModalBottomSheet<StadiumSection>(
     context: context,
     showDragHandle: true,
@@ -27,40 +31,63 @@ Future<StadiumSection?> pickStadiumSection(
           children: [
             const _SheetTitle(
               title: 'Chọn khán đài',
-              subtitle: 'Chạm vào một khu để phóng tới trên sơ đồ.',
+              subtitle: 'Chọn tầng để phóng tới trên sơ đồ.',
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: ListView.builder(
+              child: ListView(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                itemCount: sections.length,
-                itemBuilder: (context, index) {
-                  final section = sections[index];
-                  final available = controller.stadium.seats
-                      .where(
-                        (seat) =>
-                            seat.section == section &&
-                            controller.statusOf(seat) == SeatStatus.available,
-                      )
-                      .length;
-                  return ListTile(
-                    key: ValueKey('quick-section-${section.id}'),
-                    leading: _SectionMark(section: section),
-                    title: Text(
-                      section.type.label,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                children: [
+                  for (final entry in stands.entries) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 9, 6, 0),
+                      child: Text(
+                        entry.key.label,
+                        style: const TextStyle(
+                          color: StadiumPalette.accent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                    subtitle: Text('$available vị trí còn trống'),
-                    trailing: const Icon(Icons.north_east_rounded, size: 19),
-                    onTap: () => Navigator.of(context).pop(section),
-                  );
-                },
+                    for (final section in entry.value)
+                      _sectionTile(context, controller, section),
+                  ],
+                ],
               ),
             ),
           ],
         ),
       ),
     ),
+  );
+}
+
+Widget _sectionTile(
+  BuildContext context,
+  StadiumController controller,
+  StadiumSection section,
+) {
+  final available = controller.stadium.seats
+      .where(
+        (seat) =>
+            seat.section == section &&
+            controller.statusOf(seat) == SeatStatus.available,
+      )
+      .length;
+  return ListTile(
+    key: ValueKey('quick-section-${section.id}'),
+    leading: _SectionMark(section: section),
+    title: Text(
+      '${section.tier.label} · ${section.type.label}',
+      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+    ),
+    subtitle: Text(
+      '$available vị trí còn trống',
+      style: const TextStyle(fontSize: 12),
+    ),
+    trailing: const Icon(Icons.north_east_rounded, size: 17),
+    onTap: () => Navigator.of(context).pop(section),
   );
 }
 
@@ -138,10 +165,12 @@ class _AdjacentSheetState extends State<_AdjacentSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${seats.first.section.type.label} · Hàng ${seats.first.row}',
+                            '${seats.first.section.stand.label} · ${seats.first.section.tier.label}',
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
-                          Text(seats.map((seat) => seat.label).join(' · ')),
+                          Text(
+                            'Hàng ${seats.first.row} · ${seats.map((seat) => seat.label).join(' · ')}',
+                          ),
                           const SizedBox(height: 4),
                           Text(
                             formatPrice(

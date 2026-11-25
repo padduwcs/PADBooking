@@ -247,7 +247,7 @@ class _BookingItems extends StatelessWidget {
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
           ),
           subtitle: Text(
-            '${seat.section.type.label} · Hàng ${seat.row}',
+            '${seat.section.stand.code} · ${seat.section.tier.label} · Hàng ${seat.row}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 10, color: StadiumPalette.muted),

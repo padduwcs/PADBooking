@@ -12,6 +12,10 @@ abstract final class StadiumPalette {
   static const accent = Color(0xFF993F20);
   static const accentWash = Color(0xFFF5E1D2);
   static const bronze = Color(0xFF93684C);
+  static const roof = Color(0xFFD9B987);
+  static const roofEdge = Color(0xFF9B6E42);
+  static const roofHighlight = Color(0xFFF3DCAF);
+  static const concourse = Color(0xFFE8E0D0);
   static const dark = Color(0xFF262922);
   static const onDark = Color(0xFFF9F5EA);
   static const mutedOnDark = Color(0xFFCEC8B9);

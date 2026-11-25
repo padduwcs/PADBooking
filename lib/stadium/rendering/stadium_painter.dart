@@ -15,8 +15,8 @@ class StadiumPainter extends CustomPainter {
     this.camera,
     this.controller, {
     required this.geometry,
-    required this.activeSection,
-  }) : super(repaint: Listenable.merge([camera, controller, activeSection])) {
+    required this.activeStand,
+  }) : super(repaint: Listenable.merge([camera, controller, activeStand])) {
     _structure = _record(_drawStructure);
     _rows = _record(_drawRows);
     for (var number = 1; number <= 5; number++) {
@@ -24,12 +24,23 @@ class StadiumPainter extends CustomPainter {
       _lightNumbers[label] = _text(label, 7.2, StadiumPalette.onDark);
       _darkNumbers[label] = _text(label, 7.2, StadiumPalette.ink);
     }
+    for (final stand in StadiumStand.values) {
+      _activeLabels[stand] = _text(stand.code, 19, StadiumPalette.onDark);
+      _standBadges[stand] = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: StadiumGeometry.standLabelCenter(stand),
+          width: 32,
+          height: 26,
+        ),
+        const Radius.circular(5),
+      );
+    }
   }
 
   final CameraController camera;
   final StadiumController controller;
   final StadiumSectionGeometry geometry;
-  final ValueListenable<StadiumSection?> activeSection;
+  final ValueListenable<StadiumStand?> activeStand;
   final _fill = Paint();
   final _stroke = Paint()
     ..style = PaintingStyle.stroke
@@ -37,6 +48,8 @@ class StadiumPainter extends CustomPainter {
     ..strokeJoin = StrokeJoin.round;
   final _lightNumbers = <String, TextPainter>{};
   final _darkNumbers = <String, TextPainter>{};
+  final _activeLabels = <StadiumStand, TextPainter>{};
+  final _standBadges = <StadiumStand, RRect>{};
   late final ui.Picture _structure;
   late final ui.Picture _rows;
 
@@ -47,94 +60,110 @@ class StadiumPainter extends CustomPainter {
   }
 
   void _drawStructure(Canvas canvas) {
-    final perimeter = StadiumGeometry.ring(1.25);
-    canvas.drawPath(perimeter, _fill..color = const Color(0xFFE0D4C1));
+    _drawRoof(canvas);
     canvas.drawPath(
-      perimeter,
-      _stroke
-        ..color = StadiumPalette.bronze
-        ..strokeWidth = 1.8,
-    );
-    canvas.drawPath(
-      StadiumGeometry.ring(1.205),
-      _stroke
-        ..color = const Color(0xFFB69A7B)
-        ..strokeWidth = 1,
-    );
-    canvas.drawPath(
-      StadiumGeometry.ring(1.055),
-      _fill..color = StadiumPalette.paper,
-    );
-    canvas.drawPath(
-      StadiumGeometry.ring(1.055),
-      _stroke
-        ..color = const Color(0xFFB69A7B)
-        ..strokeWidth = 1.25,
-    );
-
-    // The short incised strokes echo a bronze drum's bands.
-    _stroke
-      ..color = const Color(0xFFAD9276)
-      ..strokeWidth = 1.15;
-    for (var tick = 0; tick < 96; tick++) {
-      final angle = tick * math.pi / 48;
-      if (tick % 12 <= 1 || tick % 12 == 11) continue;
-      canvas.drawLine(
-        StadiumGeometry.ringPoint(angle, 1.09),
-        StadiumGeometry.ringPoint(angle, 1.18),
-        _stroke,
-      );
-    }
-
-    canvas.drawPath(
-      StadiumGeometry.ring(-.065),
-      _fill..color = const Color(0xFFE9E3D5),
-    );
-    canvas.drawPath(
-      StadiumGeometry.ring(-.065),
-      _stroke
-        ..color = const Color(0xFFD0C8B8)
-        ..strokeWidth = 1.25,
+      StadiumGeometry.ring(0),
+      _fill..color = StadiumPalette.concourse,
     );
     _drawPitch(canvas);
 
     for (final entry in geometry.shapes.entries) {
       final section = entry.key;
       final ink = StadiumPalette.zoneInk(section.type);
+      final zone = StadiumPalette.zone(section.type);
       canvas.drawPath(
         entry.value,
-        _fill..color = StadiumPalette.zone(section.type),
+        _fill
+          ..color = section.tier == StadiumTier.upper
+              ? Color.lerp(zone, ink, .08)!
+              : zone,
       );
       canvas.drawPath(
         entry.value,
         _stroke
-          ..color = ink.withValues(alpha: .58)
-          ..strokeWidth = 1.15,
+          ..color = ink.withValues(alpha: .62)
+          ..strokeWidth = 1.3,
       );
       _stroke
-        ..color = ink.withValues(alpha: .28)
+        ..color = ink.withValues(alpha: .30)
         ..strokeWidth = .85;
+      const half = StadiumGeometry.halfStandAngle - .025;
+      final angle = StadiumGeometry.angleOf(section.stand);
       for (var row = 0; row < 4; row++) {
-        final half = StadiumGeometry.halfSectionAngle - .021;
+        final depth =
+            (StadiumGeometry.rowDepth(section.tier, row) +
+                StadiumGeometry.rowDepth(section.tier, row + 1)) /
+            2;
         canvas.drawPath(
-          StadiumGeometry.arc(
-            section.angle - half,
-            half * 2,
-            StadiumGeometry.rowDepth(row) + .095,
-          ),
+          StadiumGeometry.arc(angle - half, half * 2, depth),
           _stroke,
         );
       }
-      final label = _text(section.id, 19, StadiumPalette.ink);
-      _centerText(canvas, label, StadiumGeometry.labelCenter(section));
+    }
+
+    for (final stand in StadiumStand.values) {
+      final label = _text(stand.code, 19, StadiumPalette.ink);
+      _centerText(canvas, label, StadiumGeometry.standLabelCenter(stand));
       label.dispose();
     }
+  }
+
+  void _drawRoof(Canvas canvas) {
+    final perimeter = StadiumGeometry.ring(StadiumGeometry.roofEdge);
+    canvas.drawPath(
+      perimeter.shift(const Offset(0, 5)),
+      _fill..color = const Color(0xFF9A7552),
+    );
+    canvas.drawPath(perimeter, _fill..color = StadiumPalette.roof);
+    canvas.drawPath(
+      perimeter,
+      _stroke
+        ..color = StadiumPalette.roofEdge
+        ..strokeWidth = 1.8,
+    );
+    _stroke
+      ..color = StadiumPalette.roofHighlight
+      ..strokeWidth = 1.7;
+    for (final depth in [1.05, 1.171, 1.186]) {
+      canvas.drawPath(StadiumGeometry.ring(depth), _stroke);
+    }
+    _stroke
+      ..color = StadiumPalette.roofEdge
+      ..strokeWidth = 1.1;
+    for (final stand in StadiumStand.values) {
+      final start = StadiumGeometry.angleOf(stand) + .091;
+      final pattern = Path()
+        ..addPolygon([
+          for (var rib = 0; rib <= 42; rib++)
+            StadiumGeometry.ringPoint(
+              start + rib * (math.pi / 2 - .182) / 42,
+              rib.isEven ? 1.061 : 1.16,
+            ),
+        ], false);
+      canvas.drawPath(pattern, _stroke);
+    }
+    final concourse = StadiumGeometry.ring(StadiumGeometry.roofInner);
+    canvas.drawPath(concourse, _fill..color = StadiumPalette.paper);
+    canvas.drawPath(
+      concourse,
+      _stroke
+        ..color = StadiumPalette.roofEdge
+        ..strokeWidth = 1.5,
+    );
+    canvas.drawPath(
+      StadiumGeometry.ring(StadiumGeometry.tierGapEnd),
+      _fill..color = StadiumPalette.concourse,
+    );
+    canvas.drawPath(
+      StadiumGeometry.ring(StadiumGeometry.tierGapStart),
+      _fill..color = StadiumPalette.paper,
+    );
   }
 
   void _drawPitch(Canvas canvas) {
     const pitch = StadiumGeometry.pitch;
     final base = RRect.fromRectAndRadius(pitch, const Radius.circular(5));
-    canvas.drawRRect(base.inflate(9), _fill..color = const Color(0xFFC8D1BA));
+    canvas.drawRRect(base.inflate(5), _fill..color = const Color(0xFFC8D1BA));
     canvas.save();
     canvas.clipRRect(base);
     final stripeWidth = pitch.width / 10;
@@ -199,16 +228,14 @@ class StadiumPainter extends CustomPainter {
     for (var row = 0; row < 5; row++) {
       final text = _text('ABCDE'[row], 8, StadiumPalette.ink);
       for (final section in controller.stadium.sections) {
-        _centerText(
-          canvas,
-          text,
-          StadiumGeometry.ringPoint(
-            section.angle - .322,
-            StadiumGeometry.rowDepth(row),
-          ),
-        );
+        _centerText(canvas, text, StadiumGeometry.rowLabelCenter(section, row));
       }
       text.dispose();
+    }
+    for (final section in controller.stadium.sections) {
+      final label = _text(section.id, 11, StadiumPalette.zoneInk(section.type));
+      _centerText(canvas, label, StadiumGeometry.sectionLabelCenter(section));
+      label.dispose();
     }
   }
 
@@ -242,18 +269,33 @@ class StadiumPainter extends CustomPainter {
     canvas.scale(camera.scale);
     canvas.drawPicture(_structure);
 
-    final section = activeSection.value;
-    if (section != null) {
-      final outline = geometry.shapes[section]!;
-      canvas.drawPath(outline, _fill..color = const Color(0x11993F20));
-      canvas.drawPath(
-        outline,
-        _stroke
-          ..color = StadiumPalette.accent
-          ..strokeWidth = 2.1,
+    final stand = activeStand.value;
+    if (stand != null) {
+      final filter = controller.sectionFilter;
+      for (final entry in geometry.shapes.entries) {
+        if (entry.key.stand != stand ||
+            (filter != null && entry.key.type != filter)) {
+          continue;
+        }
+        canvas.drawPath(entry.value, _fill..color = const Color(0x11993F20));
+        canvas.drawPath(
+          entry.value,
+          _stroke
+            ..color = StadiumPalette.accent
+            ..strokeWidth = 2.1,
+        );
+      }
+      canvas.drawRRect(
+        _standBadges[stand]!,
+        _fill..color = StadiumPalette.accent,
+      );
+      _centerText(
+        canvas,
+        _activeLabels[stand]!,
+        StadiumGeometry.standLabelCenter(stand),
       );
     }
-    final showNumbers = camera.scale >= 1.36;
+    final showNumbers = camera.scale >= 1.0;
     if (showNumbers) canvas.drawPicture(_rows);
 
     for (final seat in controller.stadium.seats) {
@@ -309,13 +351,17 @@ class StadiumPainter extends CustomPainter {
       oldDelegate.controller != controller ||
       oldDelegate.camera != camera ||
       oldDelegate.geometry != geometry ||
-      oldDelegate.activeSection != activeSection;
+      oldDelegate.activeStand != activeStand;
 
   void dispose() {
     _structure.dispose();
     _rows.dispose();
-    for (final number in [..._lightNumbers.values, ..._darkNumbers.values]) {
-      number.dispose();
+    for (final text in [
+      ..._lightNumbers.values,
+      ..._darkNumbers.values,
+      ..._activeLabels.values,
+    ]) {
+      text.dispose();
     }
   }
 }

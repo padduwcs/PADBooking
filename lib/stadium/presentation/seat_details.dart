@@ -74,7 +74,15 @@ class _SeatDetailsState extends State<_SeatDetails> {
                   ],
                 ),
                 Text(
-                  '${seat.section.type.label} · Khu ${seat.section.id} · Hàng ${seat.row} · ${seat.positionLabel} ${seat.label}',
+                  '${seat.section.stand.label} · ${seat.section.tier.label}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: StadiumPalette.muted,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${seat.section.type.label} · Hàng ${seat.row} · ${seat.positionLabel} ${seat.label}',
                   style: const TextStyle(
                     fontSize: 12,
                     color: StadiumPalette.muted,

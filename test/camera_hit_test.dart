@@ -115,7 +115,15 @@ void main() {
       isNull,
     );
     expect(
-      hit(camera.toScreen(seat.worldCenter + const Offset(0, 10.5))),
+      hit(
+        camera.toScreen(
+          Offset.lerp(
+            seat.worldCenter,
+            stadium.byId['V1-B01']!.worldCenter,
+            .5,
+          )!,
+        ),
+      ),
       isNull,
     );
     final point = camera.toScreen(seat.worldCenter);
@@ -123,20 +131,32 @@ void main() {
     expect(hit(const Offset(-.1, 10)), isNull);
   });
 
-  test('curved section and label hit testing preserve the radial aisles', () {
-    final geometry = StadiumSectionGeometry(stadium);
-    for (final section in stadium.sections) {
-      expect(geometry.at(section.center), section);
-      expect(geometry.at(StadiumGeometry.labelCenter(section)), section);
-      expect(
-        geometry.at(StadiumGeometry.ringPoint(section.angle + math.pi / 8, .5)),
-        isNull,
-      );
-      for (final seat in stadium.seats.where(
-        (seat) => seat.section == section,
-      )) {
-        expect(hit(camera.toScreen(seat.worldCenter)), seat);
+  test(
+    'curved section hit testing preserves radial aisles and the tier concourse',
+    () {
+      final geometry = StadiumSectionGeometry(stadium);
+      for (final stand in StadiumStand.values) {
+        final angle = StadiumGeometry.angleOf(stand);
+        expect(geometry.at(StadiumGeometry.ringPoint(angle, .50)), isNull);
+        for (final depth in [.25, .75]) {
+          expect(
+            geometry.at(StadiumGeometry.ringPoint(angle + math.pi / 4, depth)),
+            isNull,
+          );
+        }
+        expect(geometry.at(StadiumGeometry.standLabelCenter(stand)), isNull);
       }
-    }
-  });
+      for (final section in stadium.sections) {
+        expect(
+          geometry.at(StadiumGeometry.sectionLabelCenter(section)),
+          section,
+        );
+        for (final seat in stadium.seats.where(
+          (seat) => seat.section == section,
+        )) {
+          expect(hit(camera.toScreen(seat.worldCenter)), seat);
+        }
+      }
+    },
+  );
 }

@@ -13,6 +13,24 @@ enum SectionType {
 
 enum BookingStatus { available, booked, locked }
 
+enum StadiumStand {
+  a,
+  b,
+  c,
+  d;
+
+  String get code => name.toUpperCase();
+  String get label => 'Khán đài $code';
+}
+
+enum StadiumTier {
+  lower('Tầng dưới'),
+  upper('Tầng trên');
+
+  const StadiumTier(this.label);
+  final String label;
+}
+
 enum SeatStatus {
   available('Còn trống'),
   selected('Đang chọn'),
@@ -27,14 +45,14 @@ final class StadiumSection {
   const StadiumSection({
     required this.id,
     required this.type,
-    required this.center,
-    required this.angle,
+    required this.stand,
+    required this.tier,
   });
 
   final String id;
   final SectionType type;
-  final Offset center;
-  final double angle;
+  final StadiumStand stand;
+  final StadiumTier tier;
 }
 
 final class Seat {
@@ -47,7 +65,7 @@ final class Seat {
   }) : label = number.toString().padLeft(2, '0'),
        id = '${section.id}-$row${number.toString().padLeft(2, '0')}';
 
-  static const radius = 6.8;
+  static const radius = 6.0;
   final StadiumSection section;
   final String row;
   final int number;

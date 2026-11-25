@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,14 +15,14 @@ class StadiumCanvas extends StatefulWidget {
     super.key,
     required this.controller,
     required this.camera,
-    required this.activeSection,
+    required this.activeStand,
   });
 
   static const surfaceKey = Key('stadium-surface');
 
   final StadiumController controller;
   final CameraController camera;
-  final ValueNotifier<StadiumSection?> activeSection;
+  final ValueNotifier<StadiumStand?> activeStand;
 
   @override
   State<StadiumCanvas> createState() => StadiumCanvasState();
@@ -33,7 +35,7 @@ class StadiumCanvasState extends State<StadiumCanvas>
     widget.camera,
     widget.controller,
     geometry: _geometry,
-    activeSection: widget.activeSection,
+    activeStand: widget.activeStand,
   );
   late final _hitTester = SeatHitTester(widget.controller.stadium);
   late final _motion = AnimationController(
@@ -63,21 +65,54 @@ class StadiumCanvasState extends State<StadiumCanvas>
   }
 
   void reset() {
-    widget.activeSection.value = null;
+    widget.activeStand.value = null;
     _moveTo(widget.camera.overview);
+  }
+
+  void focusStand(StadiumStand stand) {
+    final controller = widget.controller;
+    final filter = controller.sectionFilter;
+    final seats = controller.stadium.seats.where(
+      (seat) =>
+          seat.section.stand == stand &&
+          (filter == null || seat.section.type == filter),
+    );
+    if (seats.isEmpty) return;
+    if (controller.focused?.section.stand != stand) controller.focus(null);
+    widget.activeStand.value = stand;
+    _moveToSeats(seats);
   }
 
   void focusSection(StadiumSection section) {
     if (widget.controller.focused?.section != section) {
       widget.controller.focus(null);
     }
-    widget.activeSection.value = section;
-    _moveTo(CameraPose(section.center, 3.4));
+    widget.activeStand.value = section.stand;
+    _moveToSeats(
+      widget.controller.stadium.seats.where((seat) => seat.section == section),
+    );
+  }
+
+  void _moveToSeats(Iterable<Seat> seats) {
+    final camera = widget.camera;
+    if (camera.viewport.isEmpty) return;
+    final points = seats.map(
+      (seat) =>
+          Rect.fromCircle(center: seat.worldCenter, radius: Seat.radius + 4),
+    );
+    final rect = points.reduce((bounds, seat) => bounds.expandToInclude(seat));
+    final inset = math.min(20.0, camera.viewport.shortestSide * .09);
+    final scale = math.min(
+      (camera.viewport.width - 2 * inset) / rect.width,
+      (camera.viewport.height - 2 * inset) / rect.height,
+    );
+    final zoom = scale / (camera.scale / camera.zoom);
+    _moveTo(CameraPose(rect.center, zoom.clamp(1.0, 3.4)));
   }
 
   void focusSeat(Seat seat, {double zoom = 4.7}) {
     widget.controller.focus(seat);
-    widget.activeSection.value = seat.section;
+    widget.activeStand.value = seat.section.stand;
     _moveTo(CameraPose(seat.worldCenter, zoom));
   }
 
@@ -96,16 +131,6 @@ class StadiumCanvasState extends State<StadiumCanvas>
     final controller = widget.controller;
     final camera = widget.camera;
     final world = camera.toWorld(point);
-    final section = _geometry.at(world);
-    final canFocus =
-        section != null &&
-        (controller.sectionFilter == null ||
-            controller.sectionFilter == section.type);
-    if (canFocus && StadiumGeometry.labelBounds(section).contains(world)) {
-      focusSection(section);
-      return;
-    }
-
     final seat = _hitTester.at(
       point,
       camera,
@@ -117,10 +142,22 @@ class StadiumCanvasState extends State<StadiumCanvas>
         HapticFeedback.selectionClick();
       }
       controller.activate(seat);
-      if (camera.zoom > 1.15) widget.activeSection.value = seat.section;
+      if (camera.zoom > 1.15) widget.activeStand.value = seat.section.stand;
       return;
     }
-    if (canFocus && camera.zoom < 2.8) focusSection(section);
+    for (final stand in StadiumStand.values) {
+      if (StadiumGeometry.standLabelBounds(stand).contains(world)) {
+        focusStand(stand);
+        return;
+      }
+    }
+    final section = _geometry.at(world);
+    if (section != null &&
+        camera.zoom < 2.8 &&
+        (controller.sectionFilter == null ||
+            controller.sectionFilter == section.type)) {
+      focusSection(section);
+    }
   }
 
   void _start(ScaleStartDetails details) {
@@ -160,7 +197,7 @@ class StadiumCanvasState extends State<StadiumCanvas>
             onScaleUpdate: _update,
             onScaleEnd: (_) {
               if (widget.camera.zoom <= CameraController.minZoom + .01) {
-                widget.activeSection.value = null;
+                widget.activeStand.value = null;
               }
             },
             child: RepaintBoundary(

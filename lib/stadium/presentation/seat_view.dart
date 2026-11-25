@@ -38,18 +38,20 @@ class _SeatViewPainter extends CustomPainter {
     final forward = direction / direction.distance;
     final right = Offset(forward.dy, -forward.dx);
     final row = seat.row.codeUnitAt(0) - 'A'.codeUnitAt(0);
+    final tier = seat.section.tier;
     final eyeHeight =
-        24.0 +
-        row * 9 +
-        switch (seat.section.type) {
-          SectionType.vip => 8,
-          SectionType.standard => 13,
-          SectionType.standing => 0,
-        };
-    final pitchAngle = math.atan2(eyeHeight, direction.distance) * .7;
+        StadiumGeometry.deckElevation(
+          tier,
+          StadiumGeometry.rowDepth(tier, row),
+        ) +
+        10;
+    final pitchAngle = math.atan2(eyeHeight, direction.distance) * .72;
     final pitchSin = math.sin(pitchAngle);
     final pitchCos = math.cos(pitchAngle);
     final focal = size.width * .57;
+    final directionAngle = math.atan2(forward.dy, forward.dx);
+    final left = directionAngle - 1.65;
+    final rightEdge = directionAngle + 1.65;
 
     Offset project(Offset world, [double height = 0]) {
       final delta = world - seat.worldCenter;
@@ -60,19 +62,44 @@ class _SeatViewPainter extends CustomPainter {
           focal / math.max(18.0, depth * pitchCos - rise * pitchSin);
       return Offset(
         size.width / 2 + across * perspective,
-        size.height * .44 - (depth * pitchSin + rise * pitchCos) * perspective,
+        size.height * .47 - (depth * pitchSin + rise * pitchCos) * perspective,
       );
     }
 
+    Iterable<Offset> rim(
+      double from,
+      double to,
+      double depth,
+      double height,
+    ) sync* {
+      const steps = 48;
+      for (var step = 0; step <= steps; step++) {
+        final angle = from + (to - from) * step / steps;
+        yield project(StadiumGeometry.ringPoint(angle, depth), height);
+      }
+    }
+
     void polygon(Iterable<Offset> points, Color color, {bool stroke = false}) {
-      final path = Path()..addPolygon(points.toList(), true);
       canvas.drawPath(
-        path,
+        Path()..addPolygon(points.toList(), true),
         _paint
           ..style = stroke ? PaintingStyle.stroke : PaintingStyle.fill
           ..strokeWidth = 1
           ..color = color,
       );
+    }
+
+    void band(
+      double near,
+      double nearHeight,
+      double far,
+      double farHeight,
+      Color color,
+    ) {
+      polygon([
+        ...rim(left, rightEdge, far, farHeight),
+        ...rim(rightEdge, left, near, nearHeight),
+      ], color);
     }
 
     void fieldRect(Rect rect, Color color, {bool stroke = false}) {
@@ -88,66 +115,83 @@ class _SeatViewPainter extends CustomPainter {
       );
     }
 
-    Iterable<Offset> rim(
-      double from,
-      double to,
-      double depth,
-      double height,
-    ) sync* {
-      const steps = 40;
-      for (var step = 0; step <= steps; step++) {
-        final angle = from + (to - from) * step / steps;
-        yield project(StadiumGeometry.ringPoint(angle, depth), height);
-      }
-    }
-
-    final far = seat.section.angle + math.pi;
-    final left = far - 1.72;
-    final rightEdge = far + 1.72;
-
     canvas.drawRect(
       Offset.zero & size,
       _paint..color = const Color(0xFFE5EAE3),
     );
     canvas.drawRect(
-      Rect.fromLTWH(0, size.height * .55, size.width, size.height * .45),
-      _paint..color = const Color(0xFFC6C9B6),
+      Rect.fromLTWH(0, size.height * .53, size.width, size.height * .47),
+      _paint..color = StadiumPalette.concourse,
     );
-    polygon([
-      ...rim(left, rightEdge, 1.23, 57),
-      ...rim(rightEdge, left, .95, 48),
-    ], const Color(0xFF996E4E));
-    polygon([
-      ...rim(left, rightEdge, .98, 48),
-      ...rim(rightEdge, left, 0, 2),
-    ], const Color(0xFFCFC7B6));
 
-    for (var tier = 4; tier >= 0; tier--) {
-      final depth = .06 + tier * .18;
-      final height = 5.0 + tier * 8;
-      polygon([
-        ...rim(left, rightEdge, depth + .14, height + 5),
-        ...rim(rightEdge, left, depth, height),
-      ], tier.isEven ? const Color(0xFF667969) : const Color(0xFF7F8E78));
-    }
-    _paint
-      ..style = PaintingStyle.stroke
-      ..color = const Color(0xFFDDD4BF)
-      ..strokeWidth = 2.7;
-    for (var step = -2; step < 2; step++) {
-      final angle = far + (step + .5) * math.pi / 4;
-      canvas.drawLine(
-        project(StadiumGeometry.ringPoint(angle, .92), 41),
-        project(StadiumGeometry.ringPoint(angle, 0), 2),
-        _paint,
+    band(1, 65, 1.12, 87, const Color(0xFFAF916B));
+    band(
+      StadiumGeometry.roofInner,
+      81,
+      StadiumGeometry.roofEdge,
+      91,
+      StadiumPalette.roof,
+    );
+    band(
+      StadiumGeometry.roofInner,
+      81,
+      StadiumGeometry.roofInner,
+      84,
+      StadiumPalette.roofHighlight,
+    );
+
+    for (final tier in StadiumTier.values.reversed) {
+      final (inner, outer) = StadiumGeometry.tierBounds(tier);
+      final base = tier == StadiumTier.upper
+          ? const Color(0xFF4F625A)
+          : const Color(0xFF617761);
+      final tint = Color.lerp(base, StadiumPalette.paper, .19)!;
+      for (var row = 4; row >= 0; row--) {
+        final near = inner + (outer - inner) * row / 5;
+        final far = inner + (outer - inner) * (row + 1) / 5;
+        band(
+          near,
+          StadiumGeometry.deckElevation(tier, near),
+          far,
+          StadiumGeometry.deckElevation(tier, far),
+          row.isEven ? base : tint,
+        );
+      }
+      final deck = StadiumGeometry.deckElevation(tier, inner);
+      band(
+        inner,
+        tier == StadiumTier.upper ? deck - 6 : 0,
+        inner,
+        deck,
+        StadiumPalette.roofEdge,
       );
+
+      _paint
+        ..style = PaintingStyle.stroke
+        ..color = StadiumPalette.concourse
+        ..strokeWidth = tier == StadiumTier.lower ? 2.3 : 1.7;
+      for (var aisle = -3; aisle <= 3; aisle++) {
+        final angle = (aisle + .5) * math.pi / 2;
+        if (angle < left || angle > rightEdge) continue;
+        canvas.drawLine(
+          project(
+            StadiumGeometry.ringPoint(angle, inner),
+            StadiumGeometry.deckElevation(tier, inner),
+          ),
+          project(
+            StadiumGeometry.ringPoint(angle, outer),
+            StadiumGeometry.deckElevation(tier, outer),
+          ),
+          _paint,
+        );
+      }
     }
 
     polygon([
       ...rim(left, rightEdge, 0, 0),
       Offset(size.width, size.height),
       Offset(0, size.height),
-    ], const Color(0xFFC6C9B6));
+    ], StadiumPalette.concourse);
 
     const pitch = StadiumGeometry.pitch;
     final stripeWidth = pitch.width / 10;
@@ -199,18 +243,12 @@ class _SeatViewPainter extends CustomPainter {
       stroke: true,
     );
 
-    final rail = Path()
-      ..moveTo(0, size.height * .93)
-      ..lineTo(size.width, size.height * .96)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      rail,
-      _paint
-        ..style = PaintingStyle.fill
-        ..color = StadiumPalette.dark,
-    );
+    polygon([
+      Offset(0, size.height * .94),
+      Offset(size.width, size.height * .963),
+      Offset(size.width, size.height),
+      Offset(0, size.height),
+    ], StadiumPalette.dark);
   }
 
   @override

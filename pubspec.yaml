@@ -1,7 +1,7 @@
 name: stadium_booking
 description: "Sơ đồ sân vận động tương tác và đặt vé giả lập."
 publish_to: none
-version: 2.0.0+3
+version: 2.1.0+4
 
 environment:
   sdk: ^3.14.0

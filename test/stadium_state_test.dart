@@ -15,10 +15,20 @@ void main() {
 
   tearDown(() => controller.dispose());
 
-  test('mock has 200 valid stable positions in eight sections', () {
+  test('mock has 200 stable positions in four stands with two tiers', () {
     expect(stadium.seats, hasLength(200));
     expect(stadium.byId, hasLength(200));
     expect(stadium.sections, hasLength(8));
+    for (final stand in StadiumStand.values) {
+      final blocks = stadium.sections.where(
+        (section) => section.stand == stand,
+      );
+      expect(blocks, hasLength(2));
+      expect(
+        blocks.map((section) => section.tier).toSet(),
+        StadiumTier.values.toSet(),
+      );
+    }
     for (final section in stadium.sections) {
       expect(
         stadium.seats.where((seat) => seat.section == section),
@@ -58,6 +68,17 @@ void main() {
       stadium.seats.map((seat) => seat.bookingStatus).toSet(),
       BookingStatus.values.toSet(),
     );
+    final positions = stadium.seats;
+    for (var index = 0; index < positions.length; index++) {
+      final seat = positions[index];
+      for (final neighbor in positions.skip(index + 1)) {
+        expect(
+          (seat.worldCenter - neighbor.worldCenter).distanceSquared,
+          greaterThan(14.8 * 14.8),
+          reason: '${seat.id} and ${neighbor.id} must leave a touch gap',
+        );
+      }
+    }
   });
 
   test('selection is unique, reversible and independent per seat', () {

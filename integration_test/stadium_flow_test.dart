@@ -72,9 +72,20 @@ void main() {
     final map = _map(tester);
     final controller = map.controller;
     final camera = map.camera;
-    final section = controller.stadium.sections.first;
-    await _tapWorld(tester, StadiumGeometry.labelCenter(section));
-    expect(camera.zoom, closeTo(3.4, .001));
+    await _tapWorld(tester, StadiumGeometry.standLabelCenter(StadiumStand.a));
+    expect(camera.zoom, greaterThan(1.6));
+    expect(map.activeStand.value, StadiumStand.a);
+    expect(controller.selectedCount, 0);
+    final viewport = Offset.zero & camera.viewport;
+    for (final seat in controller.stadium.seats.where(
+      (seat) => seat.section.stand == StadiumStand.a,
+    )) {
+      expect(
+        viewport.contains(camera.toScreen(seat.worldCenter)),
+        isTrue,
+        reason: seat.id,
+      );
+    }
     await _chapter('section-focus');
 
     final origin = tester.getTopLeft(_surface);
@@ -96,6 +107,7 @@ void main() {
       await spread(focal, 30 + 4 * step.toDouble());
     }
     expect(camera.zoom, greaterThan(initial));
+    final zoomAtAnchor = camera.zoom;
     final anchor = camera.toWorld(focal);
     for (var step = 1; step <= 8; step++) {
       final fraction = step / 8;
@@ -105,7 +117,7 @@ void main() {
       (camera.toScreen(anchor) - focal - const Offset(12, 9)).distance,
       lessThan(1.25),
     );
-    expect(camera.zoom, greaterThan(4.2));
+    expect(camera.zoom, closeTo(zoomAtAnchor * 73 / 54, .05));
     await first.up();
     await second.up();
     await tester.pumpAndSettle();
@@ -209,10 +221,13 @@ void main() {
     await tester.tap(find.byKey(const Key('pick-section')));
     await tester.pumpAndSettle();
     await _chapter('section-list', 4);
-    await tester.tap(find.byKey(const ValueKey('quick-section-V2')));
+    final lowerC = find.byKey(const ValueKey('quick-section-V2'));
+    await tester.ensureVisible(lowerC);
+    await tester.tap(lowerC);
     await tester.pumpAndSettle();
-    expect(camera.zoom, closeTo(3.4, .001));
-    expect(camera.pose.center.dy, greaterThan(400));
+    expect(camera.zoom, greaterThan(1.7));
+    expect(map.activeStand.value, StadiumStand.c);
+    expect(camera.pose.center.dy, greaterThan(StadiumGeometry.middle.dy));
     await _chapter('section-jump', 4);
 
     await tester.tap(find.byKey(const Key('find-adjacent')));
