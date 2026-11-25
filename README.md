@@ -1,6 +1,8 @@
-# Trống Đồng
+# PADBooking · Trống Đồng
 
 Ứng dụng Flutter cho Android mô phỏng sơ đồ chỗ ngồi lấy cảm hứng từ sân vận động VinFast – Trống Đồng tại Hà Nội. Người dùng đi từ toàn cảnh tới khán đài, chọn ghế, xem hướng nhìn ra sân và xác nhận đặt vé giả lập. Đây là bài giữa kỳ học phần **Phát triển phần mềm cho thiết bị di động** với đề tài **Interactive Spatial Map**. [Tham chiếu kiến trúc sân vận động](https://www.vingroup.net/tin-tuc-su-kien/bai-viet/10106/vingroup-va-legends-global-cong-bo-quan-he-doi-tac-chien-luoc-ve-san-van-dong-vinfast-trong-dong).
+
+Bản 2.1 dựng lại vành mái gần tròn và bốn khán đài chính từ phối cảnh công khai và ảnh công trường. Các tầng, mã khu và vị trí đặt vé là mô phỏng phục vụ bài thi. [Phối cảnh ghi nguồn Vingroup](https://nqs.1cdn.vn/2026/08/14/1850_anh-man-hinh-2026-08-14-luc-08.10.33.png) · [Ảnh flycam ngày 19/11/2026](https://1thegioi.vn/dai-cong-truong-san-van-dong-vinfast-trong-dong-truoc-gio-g-nang-mai-vom-hon-40-000-tan-261819.html).
 
 ## Chạy ứng dụng
 
@@ -19,13 +21,13 @@ Thay `emulator-5554` bằng thiết bị đang dùng. Có thể mở thư mục 
 flutter build apk --release
 ```
 
-APK đa kiến trúc nằm ở `build/app/outputs/flutter-apk/app-release.apk`. Cấu hình ký debug của mẫu Flutter phục vụ việc cài thử. [APK Trống Đồng 2.0](artifacts/trong-dong-2.0.apk) · [SHA-256](artifacts/trong-dong-2.0.sha256).
+APK đa kiến trúc nằm ở `build/app/outputs/flutter-apk/app-release.apk`. Cấu hình ký debug của mẫu Flutter phục vụ việc cài thử. [Bản phát hành 2.1.0](https://github.com/padduwcs/PADBooking/releases/tag/v2.1.0) · [Tải APK](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-2.1.0.apk).
 
 ## Luồng sử dụng
 
-- Chạm mã khu hoặc vùng khán đài để đưa camera tới khu. Kéo một ngón để di chuyển, chụm hai ngón để thu phóng. Dùng các nút thu nhỏ, phóng to và đặt lại góc nhìn khi cần.
+- Chạm chữ **A–D** trên vành mái để xem hai tầng của một khán đài, hoặc chạm khoảng trống của một tầng để phóng gần hơn. Kéo một ngón để di chuyển, chụm hai ngón để thu phóng. Dùng các nút thu nhỏ, phóng to và đặt lại góc nhìn khi cần.
 - Chạm ghế để chọn hoặc bỏ chọn. Thanh dưới sơ đồ hiển thị mã, giá và trạng thái của vị trí đang xem. Mở chi tiết để xem góc nhìn mô phỏng từ chính vị trí đó.
-- Dùng **Khán đài** để xem số chỗ trống và đi thẳng tới một khu. **Tìm ghế** đề xuất từ một đến năm vị trí còn trống liền nhau trên cùng một hàng, ưu tiên giá thấp hơn khi chưa chọn loại khu.
+- Dùng **Khán đài** để xem số chỗ trống và đi thẳng tới từng tầng. **Tìm ghế** đề xuất từ một đến năm vị trí còn trống liền nhau trên cùng một hàng, ưu tiên giá thấp hơn khi chưa chọn loại khu.
 - Lọc theo loại khu hoặc trạng thái, xem phản hồi khi tập kết quả rỗng và xóa lọc từ thanh sơ đồ. Ghế đã chọn trong khu đang xem vẫn thao tác được khi lọc trạng thái. Đặt lại góc nhìn giữ bộ lọc và vé đã chọn.
 - Mở bảng **Vé của bạn** để xem tổng tiền, cuộn danh sách, định vị hoặc xóa từng mục. Bảng nằm dưới sơ đồ khi cầm dọc và chuyển sang bên cạnh khi xoay ngang. Xác nhận chuyển các ghế đã chọn sang **Đã đặt** trong phiên giả lập.
 
@@ -38,7 +40,14 @@ APK đa kiến trúc nằm ở `build/app/outputs/flutter-apk/app-release.apk`. 
 | Standing | T1, T2 | 50 | 300.000 đ |
 | **Tổng** | **8 khu** | **200** | |
 
-Mỗi khu có 5 hàng A–E và 5 vị trí trên mỗi hàng. Mã như `V1-A01` ổn định giữa các bản. Tọa độ ghế được tính từ góc quanh mặt sân và độ sâu của từng hàng trên mặt bằng 720 × 580. Mỗi khán đài là một phần của các vòng cong đồng tâm. Khoảng hở giữa các phần là lối đi xuyên tâm. Dữ liệu ghế, giá, tỷ lệ ghế trống và kiến trúc bên trong là mô phỏng.
+Mỗi khán đài có 50 vị trí, chia thành hai tầng, mỗi tầng gồm 5 hàng A–E và 5 vị trí mỗi hàng. Mã như `V1-A01` ổn định giữa các bản. Trên mặt bằng 720 × 720, điểm theo từng góc được nội suy từ đường cong ôm mặt sân tới vành tròn ngoài. Lối đi xuyên tâm chia các khán đài và một vòng hành lang tách hai tầng. Các hàng ghế so le để dành đủ khoảng chạm giữa các vị trí. Góc nhìn ghế dùng lại hình học này cùng cao độ của tầng và hàng.
+
+| Khán đài | Tầng dưới | Tầng trên |
+|---|---|---|
+| A | V1 · VIP | S1 · Standard |
+| B | T2 · Standing | S2 · Standard |
+| C | V2 · VIP | S3 · Standard |
+| D | T1 · Standing | S4 · Standard |
 
 | Thư mục | Trách nhiệm |
 |---|---|
@@ -61,9 +70,9 @@ newScale = fitScale × clamp(oldZoom × incrementalFactor, 1, 5.5)
 newOffset = newFocal - worldAnchor × newScale
 ```
 
-Tọa độ screen và điểm giữa cử chỉ tính trong viewport. Mỗi nhịp pinch chia tỷ lệ Flutter hiện tại cho tỷ lệ ở nhịp trước. Công thức giữ điểm world dưới hai ngón tay trong giới hạn pan. Khi đổi kích thước viewport, camera tính lại tỷ lệ vừa màn hình và giữ mức zoom tương đối cùng tâm world trong giới hạn mới. Đi tới khu, định vị ghế và đặt lại góc nhìn dùng animation 410 ms, có xét tùy chọn giảm chuyển động.
+Tọa độ screen và điểm giữa cử chỉ tính trong viewport. Mỗi nhịp pinch chia tỷ lệ Flutter hiện tại cho tỷ lệ ở nhịp trước. Công thức giữ điểm world dưới hai ngón tay trong giới hạn pan. Khi đổi kích thước viewport, camera tính lại tỷ lệ vừa màn hình và giữ mức zoom tương đối cùng tâm world trong giới hạn mới. Khi chọn khán đài hoặc tầng, camera dùng khung bao các ghế để bố trí chúng vừa vùng nhìn. Đi tới khu, định vị ghế và đặt lại góc nhìn dùng animation 410 ms, có xét tùy chọn giảm chuyển động.
 
-Hit-testing đổi điểm chạm về world rồi kiểm tra khoảng cách bình phương tới ghế gần nhất. Bán kính gốc 6,8 đơn vị được cộng tối đa `min(2.4, 3 / scale)` để đón chạm gần viền. Nút nhãn khu và đường bao khu có vùng chạm tương ứng với hình đã vẽ. Đường bao dùng chung cho tô nổi và kiểm tra chạm, nhờ đó lối đi giữa hai khu nằm ngoài cả hai vùng chạm.
+Hit-testing đổi điểm chạm về world rồi kiểm tra khoảng cách bình phương tới ghế gần nhất. Bán kính ghế 6 đơn vị được cộng tối đa `min(1.4, 3 / scale)` để đón chạm gần viền. Nhãn A–D có vùng chạm trên vành mái. Đường bao tầng dùng chung cho tô nổi và hit-testing để lối đi và hành lang nằm ngoài vùng chạm của tầng.
 
 ### Trạng thái và hiệu năng
 
@@ -83,14 +92,15 @@ flutter test integration_test/stadium_flow_test.dart -d emulator-5554
 flutter drive --profile -d emulator-5554 --driver=integration_test/driver.dart --target=integration_test/performance_test.dart
 ```
 
-[Video trình diễn Trống Đồng](artifacts/trong-dong-demo.mp4) · [Báo cáo kiểm thử](TEST_REPORT.md).
+[Video trình diễn Trống Đồng](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-demo-2.1.0.mp4) · [Báo cáo kiểm thử](TEST_REPORT.md).
 
-Video đi qua toàn cảnh, phóng vào khu, pinch và kéo, chọn và bỏ chọn, đồng bộ bảng vé, lọc, đặt lại góc nhìn, xoay màn hình và xác nhận vé. Video, APK và ảnh kiểm tra được lưu cục bộ trong `artifacts/`. Hồ sơ nộp cần liên kết GitHub và liên kết video mà giảng viên truy cập được.
+Video đi qua toàn cảnh, phóng vào khán đài, pinch và kéo, chọn và bỏ chọn, đồng bộ bảng vé, lọc, đặt lại góc nhìn, xoay màn hình và xác nhận vé. APK, video và ảnh kiểm tra nằm trong bản phát hành GitHub. Người xem cần quyền truy cập repo riêng tư.
 
 ## Nhật ký sử dụng AI Agent
 
 - **Công cụ và phạm vi.** OpenAI Codex đọc đề thi, triển khai bản Aurora, viết phần dữ liệu, điều khiển camera, Canvas, luồng chọn vé cùng các bài kiểm thử và tài liệu. Bản 1.1 thêm tìm ghế liền nhau, lối tắt khán đài và góc nhìn mô phỏng.
 - **Nâng cấp Trống Đồng.** Sau khi đối chiếu video tham khảo với đề, Codex thay các khối ghế chữ nhật bằng vành khán đài cong. Agent cập nhật hit-testing, bố cục dọc/ngang, nhận diện, bảng vé, chi tiết và góc nhìn ngay trong chi tiết. Mã vị trí và dữ liệu đặt vé được giữ ổn định.
+- **Đối chiếu công trình.** Bản 2.1 dùng phối cảnh để chỉnh vành mái, dùng ảnh flycam để tổ chức bốn khán đài. Sau khi tính khoảng cách giữa các tâm ghế, Codex giảm tỷ lệ mặt sân và bố trí hàng so le để vùng chạm của hai ghế không chồng nhau. Unit test kiểm tra khoảng cách của toàn bộ 200 vị trí.
 - **Lỗi và cách điều chỉnh.** Khi lọc Còn trống, ghế được chọn từng rời khỏi vùng tương tác của bộ lọc. Bản nâng cấp dùng cùng điều kiện hiển thị cho Canvas và hit-testing để ghế đã chọn trong loại khu hiện hành vẫn chạm bỏ chọn được. Bài tích hợp trên emulator phát hiện nút xác nhận bị cắt trong chế độ ngang. Phần đầu màn hình ngang đã được rút gọn để dành chỗ cố định cho nút khi đủ chiều cao.
 - **Xác minh.** Chạy phân tích tĩnh, unit/widget test, thử pan và pinch trên emulator bằng hai con trỏ, xoay màn hình thật qua Android, đo profile, kiểm tra ảnh và chạy APK release. Số liệu và phạm vi kiểm tra ở báo cáo.
 - **Phần sinh viên cần nắm.** Giải thích phép đổi tọa độ, dung sai chạm, cách vẽ đường bao khán đài, đồng bộ bộ lọc và bảng vé. Tự thao tác trên thiết bị dùng khi bảo vệ và kiểm tra quyền truy cập các liên kết nộp bài.

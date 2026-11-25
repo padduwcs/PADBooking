@@ -1,4 +1,4 @@
-# Báo cáo kiểm thử Trống Đồng 2.0
+# Báo cáo kiểm thử PADBooking 2.1.0
 
 ## Môi trường và kết quả
 
@@ -6,36 +6,35 @@
 - AVD Pixel 7, Android 17/API 37, x86-64, 1080 × 2400, 420 dpi.
 - `dart format --output=none --set-exit-if-changed lib test integration_test` và `flutter analyze` đạt.
 - `flutter test` đạt **13 unit test và 10 widget test**. Hai kích thước nhỏ 320 × 568 và 640 × 320 được kiểm tra với bảng vé mở.
-- Bài tích hợp Android đạt. Bài kiểm tra dùng hai con trỏ độc lập cho pinch, thử pan, đối chiếu ghế nhận chạm và gọi Android chuyển hướng màn hình thực.
-- Bài đo trong profile mode đạt và xuất được dữ liệu khung hình. APK release khoảng 43,8 MB, hỗ trợ ARM, ARM64 và x86-64. Đã cài qua ADB, kiểm tra khởi động nguội phiên bản 2.0.0, phóng tới khán đài, chọn ghế, mở bảng vé và xoay ngang.
+- Bài tích hợp Android đạt. Bài kiểm tra dùng hai con trỏ độc lập cho pinch, thử kéo, kiểm tra phép chọn sau biến đổi camera và gọi Android chuyển hướng màn hình thực.
+- Bài đo profile thu được dữ liệu khung hình. APK release hỗ trợ ARM, ARM64 và x86-64. Phiên bản 2.1.0 được cài qua ADB và kiểm tra khởi động nguội.
 
 ## Đối chiếu yêu cầu đề thi
 
 | Hạng mục | Đã kiểm tra |
 |---|---|
-| Canvas, bố cục và hiệu năng · 25% | Một CustomPainter vẽ 200 vị trí trong 8 khán đài cong, có lối đi xuyên tâm, mã khu ngang và 4 trạng thái có ký hiệu phân biệt. Kiểm tra ghế nằm trong đúng đường bao và hình tĩnh được cache. |
-| Tương tác và tọa độ · 25% | Kiểm tra phép đổi tọa độ hai chiều, neo zoom lệch tâm, giới hạn pan ở hai hướng, chạm gần mép ghế và khoảng trống giữa hai ghế. Kiểm tra đường bao và nhãn khán đài, kể cả lối đi ngoài vùng chạm. |
-| Chức năng và trải nghiệm · 20% | Chú thích, lọc khu và trạng thái, phản hồi rỗng, Reset View, chọn/bỏ chọn từ Canvas, bảng vé hai chiều và xác nhận giả lập. Kiểm tra thao tác bỏ chọn khi bộ lọc Còn trống vẫn bật. |
-| Kiến trúc và trạng thái · 15% | Kiểm tra Flutter Restoration và Android dọc → ngang → dọc với bảng vé đang mở. Bảng ngang hiển thị được mục đã chọn và nút xác nhận trọn vẹn. |
-| Chất lượng và độ ổn định · 10% | Phân tích tĩnh đạt. Kiểm tra cuộn và xóa trong danh sách 45 vị trí, yêu cầu chọn nhóm liền nhau, trạng thái bị khóa/đã đặt, chi tiết và góc nhìn mô phỏng. |
-| Hồ sơ nộp bài · 5% | README, nhật ký AI, các mốc Git cục bộ và video trình diễn dài 1 phút 53 giây. Repo GitHub và đường dẫn video chia sẻ cần được xác nhận khi nộp. |
+| Canvas, bố cục và hiệu năng · 25% | Một CustomPainter vẽ 200 vị trí, bốn khán đài A–D, hai tầng mỗi khán đài, lối đi, vành mái và bốn trạng thái. Kiểm tra 200 ghế nằm trong đúng đường bao, các vùng chạm không chồng nhau và lớp tĩnh được lưu dưới dạng Picture. |
+| Tương tác và tọa độ · 25% | Kiểm tra phép đổi tọa độ hai chiều, neo zoom lệch tâm, mức phóng theo tỷ lệ chụm, giới hạn pan và chạm sát mép ghế. Khi chạm chữ A, cả 50 vị trí của hai tầng nằm trong viewport Android. Kiểm tra độc lập lối đi xuyên tâm và hành lang giữa các tầng. |
+| Chức năng và trải nghiệm · 20% | Chú thích, lọc theo loại khu và trạng thái, phản hồi rỗng, Reset View, chọn/bỏ chọn trên Canvas, bảng vé hai chiều, tìm ghế liền nhau và xác nhận giả lập. |
+| Kiến trúc và trạng thái · 15% | Kiểm tra Flutter Restoration, dữ liệu 200 vị trí tái lập và Android dọc → ngang → dọc với bảng vé đang mở. Bảng ngang hiển thị mục đã chọn và nút xác nhận trọn vẹn. |
+| Chất lượng và độ ổn định · 10% | Phân tích tĩnh đạt. Kiểm tra cuộn và xóa trong danh sách 45 vị trí, tính toàn vẹn khi chọn nhóm, ghế khóa/đã đặt, đường dẫn chọn tầng và mở góc nhìn mô phỏng. |
+| Hồ sơ nộp bài · 5% | README, nhật ký AI, lịch sử Git và video Android khoảng 1 phút 53 giây. APK, video và ảnh giao diện được công bố cùng bản phát hành. |
 
 ## Hiệu năng
 
-Bài profile làm nóng ứng dụng, phóng to hai bước, rồi phát 100 nhịp cập nhật hai điểm chạm. `FrameTiming` báo riêng thời gian UI và raster.
+Bài profile làm nóng ứng dụng, phóng to hai bước rồi phát 100 nhịp cập nhật hai điểm chạm. `FrameTiming` báo riêng thời gian UI và raster.
 
 | Bản đo | Mẫu | UI p95 | Raster p95 | Vượt 16,67 ms ở UI hoặc raster |
 |---|---:|---:|---:|---:|
-| Aurora 1.1 | 214 | 1,744 ms | 18,337 ms | 46 |
 | Trống Đồng 2.0 | 210 | 1,541 ms | 19,272 ms | 46 |
+| Trống Đồng 2.1 | 209 | 2,395 ms | 20,194 ms | 52 |
 
-Profile này đo trên emulator. Raster p95 vượt ngân sách khung hình 60 Hz. Cử chỉ đa điểm trong bài tích hợp do Flutter test phát, và hiệu năng trên điện thoại thật còn cần xác minh. [Dữ liệu đo JSON](artifacts/trong-dong-profile-timings.json).
+Raster p95 trên emulator vượt ngân sách 60 Hz. Cử chỉ đa điểm trong bài tích hợp do Flutter test phát. Hiệu năng trên điện thoại thật còn cần xác minh. [Dữ liệu đo JSON](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-profile-2.1.0.json).
 
 ## Hiện vật kiểm chứng
 
-- [APK release](artifacts/trong-dong-2.0.apk) và [SHA-256](artifacts/trong-dong-2.0.sha256).
-- [Video trình diễn Android](artifacts/trong-dong-demo.mp4).
-- [Toàn cảnh](artifacts/trong-dong-portrait.png), [khán đài](artifacts/trong-dong-section.png), [bảng vé ở màn dọc](artifacts/trong-dong-booking.png) và [bảng vé ở màn ngang](artifacts/trong-dong-landscape.png).
-- [Góc nhìn ngay trong chi tiết](artifacts/trong-dong-seat-view.png) và [gợi ý vị trí liền nhau](artifacts/trong-dong-adjacent.png).
+- [APK release](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-2.1.0.apk) và [SHA-256](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-2.1.0.sha256).
+- [Video trình diễn](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-demo-2.1.0.mp4).
+- [Toàn cảnh](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-overview-2.1.0.png), [hai tầng của khán đài A](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-stands-2.1.0.png), [góc nhìn từ ghế](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-sightline-2.1.0.png) và [màn ngang](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-landscape-2.1.0.png).
 
-Các hiện vật trong `artifacts/` lưu cục bộ trên máy phát triển.
+Các hiện vật được lưu cục bộ trong `artifacts/` và gắn vào bản phát hành GitHub. Quyền truy cập bản phát hành theo quyền của repo.
