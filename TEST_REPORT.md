@@ -5,7 +5,7 @@
 - Đã kiểm tra phân tích tĩnh, 23 bài unit/widget test và bài tích hợp Android trên Pixel 7 giả lập. Bài tích hợp đi qua pan, pinch, đồng bộ bảng vé, lọc, chọn hai tầng khán đài và xoay dọc → ngang → dọc.
 - APK release đã cài và mở thành công, với nhãn Android **PADBooking**, phiên bản **2.2.0** và hỗ trợ ARM, ARM64, x86-64.
 - Đã xem trên emulator phần khởi động, logo và chữ trên đầu màn hình, sơ đồ chính, màn phóng vào khán đài và bảng vé đang mở ở cả hai hướng. Nút xác nhận hiện trọn vẹn trong ảnh màn ngang.
-- [APK](artifacts/PADBooking-2.2.0.apk) · [SHA-256](artifacts/PADBooking-2.2.0.sha256) · [Toàn cảnh](artifacts/PADBooking-overview-2.2.0.png) · [Màn ngang](artifacts/PADBooking-landscape-2.2.0.png) · [Màn khởi động](artifacts/PADBooking-splash-2.2.0.png).
+- [Bản phát hành 2.2.0](https://github.com/padduwcs/PADBooking/releases/tag/v2.2.0) · [APK](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-2.2.0.apk) · [SHA-256](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-2.2.0.sha256) · [Video trình diễn](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-demo-2.2.0.mp4) · [Ảnh màn ngang](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-landscape-2.2.0.png).
 
 ## Bản 2.1.0
 

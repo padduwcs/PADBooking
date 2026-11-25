@@ -1,31 +1,41 @@
-# PADBooking
+# ![PADBooking · Position Allocation & Digital Booking](.github/media/padbooking-cover.webp)
 
-**Position Allocation & Digital Booking**
+**PADBooking** là ứng dụng Flutter cho Android mô phỏng sơ đồ chỗ ngồi tại sân vận động Trống Đồng ở Hà Nội. Người dùng có thể khám phá **4 khán đài, 8 khu và 200 vị trí**, xem góc nhìn ra sân từ ghế, chọn chỗ và xác nhận đặt vé giả lập.
 
-Ứng dụng Flutter cho Android mô phỏng sơ đồ chỗ ngồi lấy cảm hứng từ sân vận động VinFast – Trống Đồng tại Hà Nội. Người dùng đi từ toàn cảnh tới khán đài, chọn ghế, xem hướng nhìn ra sân và xác nhận đặt vé giả lập. Đây là bài giữa kỳ học phần **Phát triển phần mềm cho thiết bị di động** với đề tài **Interactive Spatial Map**. [Tham chiếu kiến trúc sân vận động](https://www.vingroup.net/tin-tuc-su-kien/bai-viet/10106/vingroup-va-legends-global-cong-bo-quan-he-doi-tac-chien-luoc-ve-san-van-dong-vinfast-trong-dong).
+[**Tải APK 2.2.0**](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-2.2.0.apk) · [Video trình diễn](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-demo-2.2.0.mp4) · [Ghi chú phát hành](https://github.com/padduwcs/PADBooking/releases/tag/v2.2.0) · [Báo cáo kiểm thử](TEST_REPORT.md)
 
-Bản 2.1 dựng lại vành mái gần tròn và bốn khán đài chính từ phối cảnh công khai và ảnh công trường. Các tầng, mã khu và vị trí đặt vé là mô phỏng phục vụ bài thi. [Phối cảnh ghi nguồn Vingroup](https://nqs.1cdn.vn/2026/08/14/1850_anh-man-hinh-2026-08-14-luc-08.10.33.png) · [Ảnh flycam ngày 19/11/2026](https://1thegioi.vn/dai-cong-truong-san-van-dong-vinfast-trong-dong-truoc-gio-g-nang-mai-vom-hon-40-000-tan-261819.html).
+## Giao diện
 
-Bản 2.2 dùng biểu tượng trống đồng và chữ PADBooking từ logo do chủ dự án thiết kế. Tông nâu espresso và vàng đồng đi từ màn khởi động tới thanh đặt vé. Sơ đồ dùng nền kem, các tông phân khu và ký hiệu trạng thái rõ ràng. [Logo SVG gốc](assets/branding/PADBooking.svg).
+![Toàn cảnh sân Trống Đồng, hai tầng của khán đài A và bảng vé đang mở trong PADBooking 2.2.0](.github/media/padbooking-screens.webp)
+
+Ảnh gốc trên Pixel 7 giả lập · [Toàn cảnh](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-overview-2.2.0.png) · [Khán đài A](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-stand-2.2.0.png) · [Bảng vé](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-booking-2.2.0.png) · [Màn ngang](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-landscape-2.2.0.png) · [Màn khởi động](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-splash-2.2.0.png).
+
+Tông nâu espresso, vàng đồng và nền kem lấy màu từ nhận diện do chủ dự án thiết kế. Biểu tượng trống đồng và chữ PADBooking xuất hiện trên màn khởi động, thanh đầu ứng dụng và trang repo. [Logo SVG gốc](assets/branding/PADBooking.svg).
+
+## Đề tài và mô hình sân
+
+PADBooking thực hiện đề tài **Interactive Spatial Map** của bài giữa kỳ học phần **Phát triển phần mềm cho thiết bị di động**. Vành mái gần tròn và bốn khán đài lấy cảm hứng từ phối cảnh công khai và ảnh công trường sân vận động VinFast – Trống Đồng. Các tầng, mã khu và vị trí đặt vé là dữ liệu giả lập của bài thi. [Tham chiếu kiến trúc Vingroup](https://www.vingroup.net/tin-tuc-su-kien/bai-viet/10106/vingroup-va-legends-global-cong-bo-quan-he-doi-tac-chien-luoc-ve-san-van-dong-vinfast-trong-dong) · [Phối cảnh](https://nqs.1cdn.vn/2026/08/14/1850_anh-man-hinh-2026-08-14-luc-08.10.33.png) · [Ảnh flycam ngày 19/11/2026](https://1thegioi.vn/dai-cong-truong-san-van-dong-vinfast-trong-dong-truoc-gio-g-nang-mai-vom-hon-40-000-tan-261819.html).
 
 ## Chạy ứng dụng
 
-Cần Flutter stable tương thích với `pubspec.yaml`, Android SDK và thiết bị Android hoặc emulator. Môi trường kiểm tra dùng Flutter 3.50.1, Dart 3.14.0 và AVD Pixel 7 chạy Android 17/API 37.
+Để chạy từ mã nguồn, cần Flutter stable tương thích với `pubspec.yaml`, Android SDK và thiết bị Android hoặc emulator. Môi trường kiểm tra dùng Flutter 3.50.1, Dart 3.14.0 và AVD Pixel 7 chạy Android 17/API 37.
 
 ```sh
+git clone https://github.com/padduwcs/PADBooking.git
+cd PADBooking
 flutter doctor -v
 flutter pub get
 flutter devices
 flutter run -d emulator-5554
 ```
 
-Thay `emulator-5554` bằng thiết bị đang dùng. Có thể mở thư mục dự án trong Android Studio và chạy `lib/main.dart`. Nếu Flutter chưa có trong PATH trên máy này, dùng `& C:/src/flutter/bin/flutter.bat` trong PowerShell.
+Thay `emulator-5554` bằng ID thiết bị từ `flutter devices`. Có thể mở thư mục dự án trong Android Studio và chạy `lib/main.dart`.
 
 ```sh
 flutter build apk --release
 ```
 
-APK đa kiến trúc nằm ở `build/app/outputs/flutter-apk/app-release.apk`. Cấu hình ký debug của mẫu Flutter phục vụ việc cài thử. [APK 2.2.0 trên máy phát triển](artifacts/PADBooking-2.2.0.apk) · [Bản phát hành 2.1.0 trên GitHub](https://github.com/padduwcs/PADBooking/releases/tag/v2.1.0).
+APK đa kiến trúc nằm ở `build/app/outputs/flutter-apk/app-release.apk` và dùng chữ ký debug để cài thử. [Mã kiểm tra SHA-256 của bản phát hành](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-2.2.0.sha256).
 
 ## Luồng sử dụng
 
@@ -96,9 +106,7 @@ flutter test integration_test/stadium_flow_test.dart -d emulator-5554
 flutter drive --profile -d emulator-5554 --driver=integration_test/driver.dart --target=integration_test/performance_test.dart
 ```
 
-[Video trình diễn bản 2.1](https://github.com/padduwcs/PADBooking/releases/download/v2.1.0/PADBooking-demo-2.1.0.mp4) · [Ảnh giao diện 2.2 trên máy phát triển](artifacts/PADBooking-overview-2.2.0.png) · [Báo cáo kiểm thử](TEST_REPORT.md).
-
-Video đi qua toàn cảnh, phóng vào khán đài, pinch và kéo, chọn và bỏ chọn, đồng bộ bảng vé, lọc, đặt lại góc nhìn, xoay màn hình và xác nhận vé. Người xem video trên GitHub cần quyền truy cập repo riêng tư.
+Video đi qua toàn cảnh, phóng vào khán đài, chụm để thu phóng, kéo sơ đồ, chọn và bỏ chọn, đồng bộ bảng vé, lọc, đặt lại góc nhìn, xoay màn hình và xác nhận vé. Bản phát hành, video và ảnh gốc đọc được bằng tài khoản có quyền truy cập repo. [Video 2.2.0](https://github.com/padduwcs/PADBooking/releases/download/v2.2.0/PADBooking-demo-2.2.0.mp4) · [Báo cáo kiểm thử](TEST_REPORT.md).
 
 ## Nhật ký sử dụng AI Agent
 
