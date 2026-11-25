@@ -1,61 +1,31 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import '../domain/stadium.dart';
+import '../domain/stadium_geometry.dart';
 
 Stadium createMockStadium() {
-  const diagonal = math.pi / 5.8;
+  // Keep the inventory order and IDs stable for restored bookings.
   final sections = [
-    StadiumSection(
-      id: 'V1',
-      type: SectionType.vip,
-      center: const Offset(360, 111),
-    ),
-    StadiumSection(
-      id: 'V2',
-      type: SectionType.vip,
-      center: const Offset(360, 549),
-    ),
-    StadiumSection(
-      id: 'S1',
-      type: SectionType.standard,
-      center: const Offset(167, 151),
-      angle: -diagonal,
-    ),
-    StadiumSection(
-      id: 'S2',
-      type: SectionType.standard,
-      center: const Offset(553, 151),
-      angle: diagonal,
-    ),
-    StadiumSection(
-      id: 'S3',
-      type: SectionType.standard,
-      center: const Offset(553, 509),
-      angle: -diagonal,
-    ),
-    StadiumSection(
-      id: 'S4',
-      type: SectionType.standard,
-      center: const Offset(167, 509),
-      angle: diagonal,
-    ),
-    StadiumSection(
-      id: 'T1',
-      type: SectionType.standing,
-      center: const Offset(106, 330),
-      angle: -math.pi / 2,
-    ),
-    StadiumSection(
-      id: 'T2',
-      type: SectionType.standing,
-      center: const Offset(614, 330),
-      angle: math.pi / 2,
-    ),
+    for (final (id, type, eighthTurn) in [
+      ('V1', SectionType.vip, -2),
+      ('V2', SectionType.vip, 2),
+      ('S1', SectionType.standard, -3),
+      ('S2', SectionType.standard, -1),
+      ('S3', SectionType.standard, 1),
+      ('S4', SectionType.standard, 3),
+      ('T1', SectionType.standing, 4),
+      ('T2', SectionType.standing, 0),
+    ])
+      StadiumSection(
+        id: id,
+        type: type,
+        angle: eighthTurn * math.pi / 4,
+        center: StadiumGeometry.ringPoint(eighthTurn * math.pi / 4, .5),
+      ),
   ];
 
   return Stadium(
-    bounds: const Rect.fromLTWH(0, 0, 720, 660),
+    bounds: StadiumGeometry.bounds,
     sections: sections,
     seats: [
       for (final (sectionIndex, section) in sections.indexed)
@@ -64,7 +34,11 @@ Stadium createMockStadium() {
             section: section,
             row: 'ABCDE'[slot ~/ 5],
             number: slot % 5 + 1,
-            localCenter: Offset(-54 + (slot % 5) * 27, -33 + (slot ~/ 5) * 21),
+            worldCenter: StadiumGeometry.seatCenter(
+              section,
+              slot ~/ 5,
+              slot % 5,
+            ),
             bookingStatus: switch ((slot + sectionIndex * 3) % 11) {
               4 || 9 => BookingStatus.booked,
               7 => BookingStatus.locked,

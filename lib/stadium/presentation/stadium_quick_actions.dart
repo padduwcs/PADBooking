@@ -126,8 +126,8 @@ class _AdjacentSheetState extends State<_AdjacentSheet> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEDF2FF),
-                  borderRadius: BorderRadius.circular(18),
+                  color: StadiumPalette.map,
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
@@ -151,7 +151,7 @@ class _AdjacentSheetState extends State<_AdjacentSheet> {
                               ),
                             ),
                             style: const TextStyle(
-                              color: StadiumPalette.blue,
+                              color: StadiumPalette.accent,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -189,7 +189,7 @@ class _SectionMark extends StatelessWidget {
     alignment: Alignment.center,
     decoration: BoxDecoration(
       color: StadiumPalette.zone(section.type),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(7),
     ),
     child: Text(
       section.id,

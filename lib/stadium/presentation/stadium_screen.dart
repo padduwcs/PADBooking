@@ -1,19 +1,21 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/mock_stadium.dart';
+import '../domain/stadium.dart';
 import '../rendering/stadium_palette.dart';
 import '../state/camera_controller.dart';
 import '../state/stadium_controller.dart';
-import 'aurora_header.dart';
 import 'booking_sheet.dart';
 import 'currency.dart';
 import 'seat_details.dart';
 import 'stadium_canvas.dart';
 import 'stadium_filters.dart';
 import 'stadium_quick_actions.dart';
+import 'venue_header.dart';
 
 class StadiumScreen extends StatefulWidget {
   const StadiumScreen({super.key});
@@ -26,6 +28,7 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
   final _canvas = GlobalKey<StadiumCanvasState>();
   final _savedBooking = RestorableString('');
   final _expanded = RestorableBool(false);
+  final _activeSection = ValueNotifier<StadiumSection?>(null);
   late final _controller = StadiumController(createMockStadium());
   late final _camera = CameraController(_controller.stadium.bounds);
 
@@ -34,6 +37,14 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
 
   void _saveBooking() {
     _savedBooking.value = _controller.restorationState;
+    final section = _activeSection.value;
+    final filter = _controller.sectionFilter;
+    if (section != null &&
+        filter != null &&
+        section.type != filter &&
+        _controller.focused?.section != section) {
+      _activeSection.value = null;
+    }
   }
 
   @override
@@ -54,7 +65,7 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
       builder: (context) => AlertDialog(
         icon: const Icon(
           Icons.check_circle_outline_rounded,
-          color: StadiumPalette.blue,
+          color: StadiumPalette.accent,
         ),
         title: const Text('Đặt vé thành công'),
         content: Text(
@@ -85,135 +96,96 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
     _canvas.currentState?.focusSeat(_controller.focused!, zoom: 4.1);
   }
 
+  BookingSheet _booking(double expandedHeight) => BookingSheet(
+    controller: _controller,
+    expanded: _expanded.value,
+    expandedHeight: expandedHeight,
+    onExpanded: (value) => setState(() => _expanded.value = value),
+    onFocus: (seat) => _canvas.currentState?.focusSeat(seat),
+    onConfirm: _confirm,
+  );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      toolbarHeight: 52,
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
-      shape: const Border(bottom: BorderSide(color: StadiumPalette.border)),
-      titleSpacing: 16,
-      actions: [
-        TextButton.icon(
-          key: const Key('pick-section'),
-          onPressed: _pickSection,
-          icon: const Icon(Icons.grid_view_rounded, size: 16),
-          label: const Text('Khán đài'),
-          style: TextButton.styleFrom(
-            foregroundColor: StadiumPalette.blue,
-            visualDensity: VisualDensity.compact,
-            textStyle: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 12,
-            ),
-          ),
-        ),
-        const SizedBox(width: 9),
-      ],
-      title: Row(
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: StadiumPalette.blue,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Padding(
-              padding: EdgeInsets.all(7),
-              child: Icon(
-                Icons.stadium_outlined,
-                color: Colors.white,
-                size: 19,
-              ),
-            ),
-          ),
-          const SizedBox(width: 9),
-          const Flexible(
-            child: Text(
-              'Stadium Booking',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ],
-      ),
-    ),
-    body: SafeArea(
-      top: false,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide =
-              constraints.maxWidth >= 600 &&
-              constraints.maxWidth > constraints.maxHeight;
-          final compact = constraints.maxHeight < (wide ? 360 : 555);
-          final map = _MapPanel(
-            canvas: _canvas,
-            controller: _controller,
-            camera: _camera,
-            compact: compact,
-            onFindSeats: _findSeats,
-          );
-          final sheet = BookingSheet(
-            controller: _controller,
-            expanded: _expanded.value,
-            expandedHeight: wide
-                ? constraints.maxHeight - (compact ? 133 : 142)
-                : math.min(305, constraints.maxHeight * (compact ? .28 : .37)),
-            onExpanded: (value) => setState(() => _expanded.value = value),
-            onFocus: (seat) => _canvas.currentState?.focusSeat(seat),
-            onConfirm: _confirm,
-          );
-          final filters = StadiumFilters(
-            controller: _controller,
-            showZoneMarks: !wide && constraints.maxWidth >= 355,
-          );
-          final title = AuroraHeader(
-            compact: compact || _expanded.value,
-            sections: _controller.stadium.sections.length,
-            positions: _controller.stadium.seats.length,
-          );
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              14,
-              compact ? 7 : 14,
-              14,
-              compact ? 6 : 10,
-            ),
-            child: wide
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: map),
-                      const SizedBox(width: 13),
-                      SizedBox(
-                        width: (constraints.maxWidth * .39).clamp(270.0, 342.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            title,
-                            const SizedBox(height: 4),
-                            filters,
-                            const Spacer(),
-                            sheet,
-                          ],
-                        ),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.dark,
+    child: Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide =
+                constraints.maxWidth >= 600 &&
+                constraints.maxWidth > constraints.maxHeight;
+            final compact = wide || constraints.maxHeight < 620;
+            final filters = StadiumFilters(
+              controller: _controller,
+              onPickSection: _pickSection,
+              onFindSeats: _findSeats,
+            );
+            final map = _MapPanel(
+              canvas: _canvas,
+              controller: _controller,
+              camera: _camera,
+              activeSection: _activeSection,
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                VenueHeader(compact: compact, inline: wide),
+                const Divider(height: 1),
+                if (wide)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: map),
+                          const SizedBox(width: 12),
+                          SizedBox(
+                            width: (constraints.maxWidth * .36).clamp(284, 330),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                filters,
+                                const StadiumLegend(),
+                                Expanded(
+                                  child: LayoutBuilder(
+                                    builder: (context, space) => Align(
+                                      alignment: Alignment.bottomCenter,
+                                      child: _booking(space.maxHeight),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      title,
-                      SizedBox(height: compact ? 3 : 8),
-                      filters,
-                      SizedBox(height: compact ? 3 : 7),
-                      Expanded(child: map),
-                      SizedBox(height: compact ? 6 : 11),
-                      sheet,
-                    ],
+                else ...[
+                  filters,
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+                      child: map,
+                    ),
                   ),
-          );
-        },
+                  const StadiumLegend(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: _booking(
+                      math.min(
+                        286,
+                        constraints.maxHeight * (compact ? .28 : .34),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
       ),
     ),
   );
@@ -224,6 +196,7 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
     _camera.dispose();
     _savedBooking.dispose();
     _expanded.dispose();
+    _activeSection.dispose();
     super.dispose();
   }
 }
@@ -233,210 +206,198 @@ class _MapPanel extends StatelessWidget {
     required this.canvas,
     required this.controller,
     required this.camera,
-    required this.compact,
-    required this.onFindSeats,
+    required this.activeSection,
   });
 
   final GlobalKey<StadiumCanvasState> canvas;
   final StadiumController controller;
   final CameraController camera;
-  final bool compact;
-  final VoidCallback onFindSeats;
-
-  Widget _findButton() => TextButton.icon(
-    key: const Key('find-adjacent'),
-    onPressed: onFindSeats,
-    icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-    label: const Text('Tìm ghế', maxLines: 1, overflow: TextOverflow.ellipsis),
-    style: TextButton.styleFrom(
-      foregroundColor: StadiumPalette.blue,
-      backgroundColor: const Color(0xFFE9EFFF),
-      visualDensity: VisualDensity.compact,
-      textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-    ),
-  );
+  final ValueNotifier<StadiumSection?> activeSection;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(23),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: StadiumPalette.border),
-        borderRadius: BorderRadius.circular(23),
-        color: const Color(0xFFF6F9FF),
-      ),
-      child: Column(
-        children: [
-          if (!compact)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(13, 4, 9, 0),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Sơ đồ chỗ ngồi',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        letterSpacing: -.3,
-                        fontWeight: FontWeight.w800,
-                      ),
+  Widget build(BuildContext context) => Material(
+    color: StadiumPalette.map,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      side: const BorderSide(color: StadiumPalette.border),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _MapHeading(controller: controller, activeSection: activeSection),
+        Expanded(
+          child: StadiumCanvas(
+            key: canvas,
+            camera: camera,
+            controller: controller,
+            activeSection: activeSection,
+          ),
+        ),
+        const Divider(height: 1),
+        ColoredBox(
+          color: StadiumPalette.paper,
+          child: Row(
+            children: [
+              Expanded(
+                child: _SeatReadout(
+                  controller: controller,
+                  activeSection: activeSection,
+                ),
+              ),
+              _MapControls(canvas: canvas),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _MapHeading extends StatelessWidget {
+  const _MapHeading({required this.controller, required this.activeSection});
+
+  final StadiumController controller;
+  final ValueListenable<StadiumSection?> activeSection;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([controller, activeSection]),
+    builder: (context, _) {
+      final section = activeSection.value;
+      final status = controller.statusFilter;
+      final hasFilter = controller.hasFilter;
+      final matches = hasFilter ? controller.matchingCount : null;
+      final positionCount = section == null
+          ? controller.stadium.seats.length
+          : controller.stadium.seats
+                .where((seat) => seat.section == section)
+                .length;
+      final title = switch ((matches, status, section)) {
+        (0, _, _) => 'Không có vị trí phù hợp',
+        (_, final status?, _) => status.label,
+        (_, _, final section?) => '${section.id} · ${section.type.label}',
+        _ => 'Toàn cảnh',
+      };
+      return SizedBox(
+        height: 40,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 12, right: 7),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (hasFilter)
+                TextButton(
+                  onPressed: controller.clearFilters,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    textStyle: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  _findButton(),
-                ],
+                  child: const Text('Xóa lọc'),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(right: 5),
+                  child: Text(
+                    '$positionCount vị trí',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: StadiumPalette.muted,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _SeatReadout extends StatelessWidget {
+  const _SeatReadout({required this.controller, required this.activeSection});
+
+  final StadiumController controller;
+  final ValueListenable<StadiumSection?> activeSection;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([controller, activeSection]),
+    builder: (context, _) {
+      final seat = controller.focused;
+      if (seat == null) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            activeSection.value == null
+                ? 'Chạm mã khu để phóng to'
+                : 'Chạm ghế để chọn',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, color: StadiumPalette.muted),
+          ),
+        );
+      }
+      final status = controller.statusOf(seat);
+      return InkWell(
+        key: const Key('seat-details'),
+        onTap: () => showSeatDetails(context, controller, seat),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(11, 5, 2, 5),
+          child: Row(
+            children: [
+              SeatStatusMark(status: status),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${seat.id} · ${formatPrice(seat.price)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      status.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        color: StadiumPalette.muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          const StadiumLegend(),
-          Expanded(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                const StadiumMapBackdrop(),
-                StadiumCanvas(
-                  key: canvas,
-                  camera: camera,
-                  controller: controller,
-                ),
-                Positioned(
-                  top: 4,
-                  left: 10,
-                  right: 10,
-                  child: ListenableBuilder(
-                    listenable: controller,
-                    builder: (context, _) {
-                      final status = controller.statusFilter;
-                      final noResults =
-                          controller.hasFilter && controller.matchingCount == 0;
-                      if (status == null && !noResults) {
-                        return const SizedBox.shrink();
-                      }
-                      return Align(
-                        alignment: Alignment.topLeft,
-                        child: Material(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 10, right: 3),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.filter_alt_outlined,
-                                  size: 16,
-                                  color: StadiumPalette.blue,
-                                ),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    noResults
-                                        ? 'Không có vị trí phù hợp'
-                                        : status!.label,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                TextButton(
-                                  onPressed: controller.clearFilters,
-                                  child: const Text('Xóa lọc'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.chevron_right,
+                size: 16,
+                color: StadiumPalette.accent,
+              ),
+            ],
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(9, 0, 9, compact ? 4 : 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: ListenableBuilder(
-                    listenable: controller,
-                    builder: (context, _) {
-                      final seat = controller.focused;
-                      if (seat == null) {
-                        return Align(
-                          alignment: Alignment.centerLeft,
-                          child: compact
-                              ? _findButton()
-                              : const Text(
-                                  'Kéo để khám phá sơ đồ',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: StadiumPalette.muted,
-                                  ),
-                                ),
-                        );
-                      }
-                      return Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          key: const Key('seat-details'),
-                          onPressed: () =>
-                              showSeatDetails(context, controller, seat),
-                          icon: Icon(
-                            Icons.circle,
-                            size: 11,
-                            color: StadiumPalette.status(
-                              controller.statusOf(seat),
-                            ),
-                          ),
-                          label: Text(
-                            compact
-                                ? seat.id
-                                : '${seat.id} · ${formatPrice(seat.price)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          style: TextButton.styleFrom(
-                            foregroundColor: StadiumPalette.ink,
-                            backgroundColor: Colors.white,
-                            visualDensity: VisualDensity.compact,
-                            textStyle: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                if (compact)
-                  ListenableBuilder(
-                    listenable: controller,
-                    builder: (context, _) => controller.focused == null
-                        ? const SizedBox.shrink()
-                        : IconButton(
-                            key: const Key('find-adjacent'),
-                            tooltip: 'Tìm ghế',
-                            onPressed: onFindSeats,
-                            icon: const Icon(
-                              Icons.auto_awesome_rounded,
-                              size: 18,
-                            ),
-                            color: StadiumPalette.blue,
-                            visualDensity: VisualDensity.compact,
-                          ),
-                  ),
-                _MapControls(canvas: canvas),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
+        ),
+      );
+    },
   );
 }
 
@@ -445,49 +406,37 @@ class _MapControls extends StatelessWidget {
   final GlobalKey<StadiumCanvasState> canvas;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    elevation: 1,
-    shadowColor: const Color(0x22274670),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(13),
-      side: const BorderSide(color: StadiumPalette.border),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _button(
-          'Thu nhỏ',
-          Icons.remove_rounded,
-          () => canvas.currentState?.zoom(1 / 1.45),
-        ),
-        _button(
-          'Phóng to',
-          Icons.add_rounded,
-          () => canvas.currentState?.zoom(1.45),
-        ),
-        const SizedBox(
-          height: 21,
-          child: VerticalDivider(width: 1, color: StadiumPalette.border),
-        ),
-        _button(
-          'Đặt lại góc nhìn',
-          Icons.center_focus_strong_rounded,
-          () => canvas.currentState?.reset(),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const SizedBox(height: 22, child: VerticalDivider(width: 1)),
+      _button(
+        'Thu nhỏ',
+        Icons.remove_rounded,
+        () => canvas.currentState?.zoom(1 / 1.45),
+      ),
+      _button(
+        'Phóng to',
+        Icons.add_rounded,
+        () => canvas.currentState?.zoom(1.45),
+      ),
+      _button(
+        'Đặt lại góc nhìn',
+        Icons.fit_screen_outlined,
+        () => canvas.currentState?.reset(),
+      ),
+    ],
   );
 
   Widget _button(String label, IconData icon, VoidCallback action) =>
       IconButton(
         tooltip: label,
         onPressed: action,
-        icon: Icon(icon, size: 19),
+        icon: Icon(icon, size: 20),
         color: StadiumPalette.ink,
         style: IconButton.styleFrom(
-          minimumSize: const Size(42, 41),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          fixedSize: const Size(44, 44),
+          padding: EdgeInsets.zero,
         ),
       );
 }

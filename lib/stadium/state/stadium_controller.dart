@@ -37,6 +37,17 @@ class StadiumController extends ChangeNotifier {
       (_sectionFilter == null || seat.section.type == _sectionFilter) &&
       (_statusFilter == null || statusOf(seat) == _statusFilter);
 
+  bool isSeatVisible(Seat seat, {SeatStatus? status}) {
+    if (seat == _focused) return true;
+    if (_sectionFilter != null && seat.section.type != _sectionFilter) {
+      return false;
+    }
+    final current = status ?? statusOf(seat);
+    return _statusFilter == null ||
+        current == _statusFilter ||
+        current == SeatStatus.selected;
+  }
+
   List<Seat> suggestAdjacent(int count) {
     if (count < 1 || count > 5) return const [];
     final rows = <(StadiumSection, String), List<Seat>>{};

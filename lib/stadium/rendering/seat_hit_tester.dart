@@ -17,7 +17,7 @@ class SeatHitTester {
     if (!(Offset.zero & camera.viewport).contains(screen)) return null;
 
     final world = camera.toWorld(screen);
-    // Rows are 21 world units apart. Two expanded circles still have a gap.
+    // Cap the extra area in both coordinate spaces to preserve aisle gaps.
     final tolerance = math.min(2.4, 3 / camera.scale);
     final radius = Seat.radius + tolerance;
     var nearestDistance = radius * radius;

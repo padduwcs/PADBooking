@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui';
 
 enum SectionType {
@@ -25,38 +24,17 @@ enum SeatStatus {
 }
 
 final class StadiumSection {
-  StadiumSection({
+  const StadiumSection({
     required this.id,
     required this.type,
     required this.center,
-    this.angle = 0,
-  }) : _cos = math.cos(angle),
-       _sin = math.sin(angle);
-
-  static const bounds = Rect.fromLTRB(-78, -65, 78, 63);
-  static const cornerRadius = 12.0;
+    required this.angle,
+  });
 
   final String id;
   final SectionType type;
   final Offset center;
   final double angle;
-  final double _cos;
-  final double _sin;
-
-  Offset toWorld(Offset local) =>
-      center +
-      Offset(
-        local.dx * _cos - local.dy * _sin,
-        local.dx * _sin + local.dy * _cos,
-      );
-
-  Offset toLocal(Offset world) {
-    final point = world - center;
-    return Offset(
-      point.dx * _cos + point.dy * _sin,
-      -point.dx * _sin + point.dy * _cos,
-    );
-  }
 }
 
 final class Seat {
@@ -64,19 +42,17 @@ final class Seat {
     required this.section,
     required this.row,
     required this.number,
-    required this.localCenter,
+    required this.worldCenter,
     required this.bookingStatus,
-  }) : worldCenter = section.toWorld(localCenter),
-       label = number.toString().padLeft(2, '0'),
+  }) : label = number.toString().padLeft(2, '0'),
        id = '${section.id}-$row${number.toString().padLeft(2, '0')}';
 
-  static const radius = 7.6;
+  static const radius = 6.8;
   final StadiumSection section;
   final String row;
   final int number;
   final String label;
   final String id;
-  final Offset localCenter;
   final Offset worldCenter;
   final BookingStatus bookingStatus;
 

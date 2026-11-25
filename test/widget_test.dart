@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stadium_booking/main.dart';
 import 'package:stadium_booking/stadium/domain/stadium.dart';
+import 'package:stadium_booking/stadium/domain/stadium_geometry.dart';
 import 'package:stadium_booking/stadium/presentation/booking_sheet.dart';
 import 'package:stadium_booking/stadium/presentation/stadium_canvas.dart';
 import 'package:stadium_booking/stadium/presentation/stadium_filters.dart';
@@ -161,7 +162,7 @@ void main() {
       await tester.tap(find.byTooltip('Thu nhỏ'));
       await tester.pumpAndSettle();
       final zone = map.controller.stadium.sections.first;
-      final label = zone.toWorld(const Offset(0, -55));
+      final label = StadiumGeometry.labelCenter(zone);
       await tester.tapAt(
         tester.getTopLeft(surface) + map.camera.toScreen(label),
       );
@@ -175,6 +176,21 @@ void main() {
       expect(map.camera.zoom, closeTo(1, 1e-9));
       expect(map.controller.sectionFilter, SectionType.vip);
       expect(map.controller.selectedCount, 1);
+    },
+  );
+
+  testWidgets(
+    'a seat selected under the available filter can be deselected on the map',
+    (tester) async {
+      await launch(tester);
+      final controller = canvas(tester).controller;
+      controller.setStatusFilter(SeatStatus.available);
+      await tester.pumpAndSettle();
+      await tapSeat(tester, 'V1-A01');
+      await tapSeat(tester, 'V1-A02');
+      await tapSeat(tester, 'V1-A01');
+      expect(controller.selected.single.id, 'V1-A02');
+      expect(controller.statusFilter, SeatStatus.available);
     },
   );
 

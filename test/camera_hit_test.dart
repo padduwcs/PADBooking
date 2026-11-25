@@ -1,10 +1,11 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stadium_booking/stadium/data/mock_stadium.dart';
 import 'package:stadium_booking/stadium/domain/stadium.dart';
 import 'package:stadium_booking/stadium/rendering/seat_hit_tester.dart';
-import 'package:stadium_booking/stadium/rendering/stadium_geometry.dart';
+import 'package:stadium_booking/stadium/domain/stadium_geometry.dart';
 import 'package:stadium_booking/stadium/state/camera_controller.dart';
 
 void main() {
@@ -106,8 +107,11 @@ void main() {
     for (final delta in [Seat.radius - .05, Seat.radius + .05]) {
       expect(hit(camera.toScreen(seat.worldCenter + Offset(delta, 0))), seat);
     }
+    final next = stadium.byId['V1-A02']!;
     expect(
-      hit(camera.toScreen(seat.worldCenter + const Offset(13.5, 0))),
+      hit(
+        camera.toScreen(Offset.lerp(seat.worldCenter, next.worldCenter, .5)!),
+      ),
       isNull,
     );
     expect(
@@ -119,20 +123,13 @@ void main() {
     expect(hit(const Offset(-.1, 10)), isNull);
   });
 
-  test('rotated section hit testing agrees with the drawn geometry', () {
+  test('curved section and label hit testing preserve the radial aisles', () {
+    final geometry = StadiumSectionGeometry(stadium);
     for (final section in stadium.sections) {
+      expect(geometry.at(section.center), section);
+      expect(geometry.at(StadiumGeometry.labelCenter(section)), section);
       expect(
-        StadiumGeometry.sectionAt(
-          stadium,
-          section.toWorld(const Offset(70, -55)),
-        ),
-        section,
-      );
-      expect(
-        StadiumGeometry.sectionAt(
-          stadium,
-          section.toWorld(const Offset(77, -64)),
-        ),
+        geometry.at(StadiumGeometry.ringPoint(section.angle + math.pi / 8, .5)),
         isNull,
       );
       for (final seat in stadium.seats.where(

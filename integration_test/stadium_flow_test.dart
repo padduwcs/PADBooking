@@ -4,6 +4,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stadium_booking/main.dart';
 import 'package:stadium_booking/stadium/domain/stadium.dart';
+import 'package:stadium_booking/stadium/domain/stadium_geometry.dart';
 import 'package:stadium_booking/stadium/presentation/booking_sheet.dart';
 import 'package:stadium_booking/stadium/presentation/stadium_canvas.dart';
 import 'package:stadium_booking/stadium/presentation/stadium_filters.dart';
@@ -72,7 +73,7 @@ void main() {
     final controller = map.controller;
     final camera = map.camera;
     final section = controller.stadium.sections.first;
-    await _tapWorld(tester, section.toWorld(const Offset(0, -55)));
+    await _tapWorld(tester, StadiumGeometry.labelCenter(section));
     expect(camera.zoom, closeTo(3.4, .001));
     await _chapter('section-focus');
 
@@ -228,6 +229,18 @@ void main() {
     expect(group.last.number - group.first.number, 1);
     expect(camera.zoom, closeTo(4.1, .001));
     await _chapter('adjacent-selected', 5);
+    await tester.tap(find.byKey(const Key('seat-details')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xem góc nhìn'));
+    await tester.pumpAndSettle();
+    expect(find.text('Góc nhìn mô phỏng'), findsOneWidget);
+    expect(
+      find.text(
+        '${controller.focused!.section.type.label} · ${controller.focused!.id}',
+      ),
+      findsOneWidget,
+    );
+    await _chapter('seat-preview', 6);
     await _chapter('end', 1);
   });
 }

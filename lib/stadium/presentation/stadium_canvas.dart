@@ -2,8 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/stadium.dart';
+import '../domain/stadium_geometry.dart';
 import '../rendering/seat_hit_tester.dart';
-import '../rendering/stadium_geometry.dart';
 import '../rendering/stadium_painter.dart';
 import '../state/camera_controller.dart';
 import '../state/stadium_controller.dart';
@@ -13,32 +13,29 @@ class StadiumCanvas extends StatefulWidget {
     super.key,
     required this.controller,
     required this.camera,
+    required this.activeSection,
   });
 
   static const surfaceKey = Key('stadium-surface');
 
   final StadiumController controller;
   final CameraController camera;
+  final ValueNotifier<StadiumSection?> activeSection;
 
   @override
   State<StadiumCanvas> createState() => StadiumCanvasState();
 }
 
 class StadiumCanvasState extends State<StadiumCanvas>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
+  late final _geometry = StadiumSectionGeometry(widget.controller.stadium);
   late final _painter = StadiumPainter(
     widget.camera,
     widget.controller,
-    pulse: _pulse,
-    activeSection: _activeSection,
+    geometry: _geometry,
+    activeSection: widget.activeSection,
   );
   late final _hitTester = SeatHitTester(widget.controller.stadium);
-  final _activeSection = ValueNotifier<StadiumSection?>(null);
-  late final _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 530),
-    value: 1,
-  );
   late final _motion = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 410),
@@ -48,26 +45,6 @@ class StadiumCanvasState extends State<StadiumCanvas>
   CameraPose? _to;
   Offset? _previousFocal;
   double _previousScale = 1;
-  Seat? _lastFocus;
-  SeatStatus? _lastStatus;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_onSelectionChanged);
-  }
-
-  void _onSelectionChanged() {
-    final seat = widget.controller.focused;
-    final status = seat == null ? null : widget.controller.statusOf(seat);
-    if ((seat != _lastFocus || status != _lastStatus) &&
-        status == SeatStatus.selected &&
-        !MediaQuery.disableAnimationsOf(context)) {
-      _pulse.forward(from: 0);
-    }
-    _lastFocus = seat;
-    _lastStatus = status;
-  }
 
   void _animate() {
     final t = Curves.easeInOutCubic.transform(_motion.value);
@@ -86,7 +63,7 @@ class StadiumCanvasState extends State<StadiumCanvas>
   }
 
   void reset() {
-    _activeSection.value = null;
+    widget.activeSection.value = null;
     _moveTo(widget.camera.overview);
   }
 
@@ -94,44 +71,56 @@ class StadiumCanvasState extends State<StadiumCanvas>
     if (widget.controller.focused?.section != section) {
       widget.controller.focus(null);
     }
-    _activeSection.value = section;
+    widget.activeSection.value = section;
     _moveTo(CameraPose(section.center, 3.4));
   }
 
   void focusSeat(Seat seat, {double zoom = 4.7}) {
     widget.controller.focus(seat);
-    _activeSection.value = seat.section;
+    widget.activeSection.value = seat.section;
     _moveTo(CameraPose(seat.worldCenter, zoom));
   }
 
   void zoom(double factor) {
     final camera = widget.camera;
-    _moveTo(CameraPose(camera.pose.center, camera.zoom * factor));
+    final zoom = camera.zoom * factor;
+    if (zoom <= CameraController.minZoom) {
+      reset();
+    } else {
+      _moveTo(CameraPose(camera.pose.center, zoom));
+    }
   }
 
   void _tap(TapUpDetails details) {
     final point = details.localPosition;
     final controller = widget.controller;
     final camera = widget.camera;
-    final seat = _hitTester.at(point, camera, matches: controller.matches);
+    final world = camera.toWorld(point);
+    final section = _geometry.at(world);
+    final canFocus =
+        section != null &&
+        (controller.sectionFilter == null ||
+            controller.sectionFilter == section.type);
+    if (canFocus && StadiumGeometry.labelBounds(section).contains(world)) {
+      focusSection(section);
+      return;
+    }
+
+    final seat = _hitTester.at(
+      point,
+      camera,
+      matches: controller.isSeatVisible,
+    );
     if (seat != null) {
       final status = controller.statusOf(seat);
       if (status == SeatStatus.available || status == SeatStatus.selected) {
         HapticFeedback.selectionClick();
       }
       controller.activate(seat);
+      if (camera.zoom > 1.15) widget.activeSection.value = seat.section;
       return;
     }
-    final section = StadiumGeometry.sectionAt(
-      controller.stadium,
-      camera.toWorld(point),
-    );
-    if (section != null &&
-        camera.zoom < 2.8 &&
-        (controller.sectionFilter == null ||
-            controller.sectionFilter == section.type)) {
-      focusSection(section);
-    }
+    if (canFocus && camera.zoom < 2.8) focusSection(section);
   }
 
   void _start(ScaleStartDetails details) {
@@ -160,8 +149,7 @@ class StadiumCanvasState extends State<StadiumCanvas>
         widget.camera.resize(size);
       }
       return Semantics(
-        label:
-            'Sơ đồ sân vận động. Kéo để di chuyển, chụm hai ngón để thu phóng.',
+        label: 'Sơ đồ sân Trống Đồng. Kéo để di chuyển, chụm hai ngón để thu phóng.',
         child: Listener(
           onPointerDown: (_) => _motion.stop(),
           child: GestureDetector(
@@ -170,6 +158,11 @@ class StadiumCanvasState extends State<StadiumCanvas>
             onTapUp: _tap,
             onScaleStart: _start,
             onScaleUpdate: _update,
+            onScaleEnd: (_) {
+              if (widget.camera.zoom <= CameraController.minZoom + .01) {
+                widget.activeSection.value = null;
+              }
+            },
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: _painter,
@@ -186,11 +179,8 @@ class StadiumCanvasState extends State<StadiumCanvas>
 
   @override
   void dispose() {
-    widget.controller.removeListener(_onSelectionChanged);
     _motion.dispose();
     _painter.dispose();
-    _pulse.dispose();
-    _activeSection.dispose();
     super.dispose();
   }
 }

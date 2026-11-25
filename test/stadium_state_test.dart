@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stadium_booking/stadium/data/mock_stadium.dart';
 import 'package:stadium_booking/stadium/domain/stadium.dart';
+import 'package:stadium_booking/stadium/domain/stadium_geometry.dart';
 import 'package:stadium_booking/stadium/state/stadium_controller.dart';
 
 void main() {
@@ -35,12 +36,20 @@ void main() {
       );
     }
     final another = createMockStadium();
+    final geometry = StadiumSectionGeometry(stadium);
     for (final seat in stadium.seats) {
       expect(stadium.bounds.contains(seat.worldCenter), isTrue);
-      expect(
-        StadiumSection.bounds.deflate(Seat.radius).contains(seat.localCenter),
-        isTrue,
-      );
+      for (final edge in [
+        const Offset(Seat.radius, 0),
+        const Offset(-Seat.radius, 0),
+        const Offset(0, Seat.radius),
+        const Offset(0, -Seat.radius),
+      ]) {
+        expect(
+          geometry.shapes[seat.section]!.contains(seat.worldCenter + edge),
+          isTrue,
+        );
+      }
       expect(seat.price, greaterThan(0));
       expect(another.byId[seat.id]!.worldCenter, seat.worldCenter);
       expect(another.byId[seat.id]!.bookingStatus, seat.bookingStatus);
