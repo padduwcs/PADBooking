@@ -14,6 +14,9 @@ abstract final class StadiumGeometry {
   static const tierGapStart = .455;
   static const tierGapEnd = .545;
   static const halfStandAngle = math.pi / 4 - .027;
+  static final cameraFootprint = [
+    for (var i = 0; i < 64; i++) ringPoint(i * math.pi / 32, roofEdge),
+  ];
 
   static double angleOf(StadiumStand stand) => (stand.index - 1) * math.pi / 2;
 

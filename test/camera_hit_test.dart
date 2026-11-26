@@ -102,6 +102,26 @@ void main() {
     expect(hit(camera.toScreen(seat.worldCenter)), seat);
   });
 
+  test('rotated coordinates preserve pinch anchor, viewport and seat hits', () {
+    camera.moveTo(CameraPose(seat.worldCenter, 2.7, angle: math.pi / 2));
+    expect(hit(camera.toScreen(seat.worldCenter + const Offset(0, 5.9))), seat);
+    final screen = camera.toScreen(seat.worldCenter);
+    const shift = Offset(13, 9);
+    camera.transform(screen, screen + shift, 1.13);
+    expect(
+      (camera.toScreen(seat.worldCenter) - screen - shift).distance,
+      lessThan(1e-8),
+    );
+    expect(hit(camera.toScreen(seat.worldCenter)), seat);
+    final angle = camera.angle;
+    camera.resize(const Size(568, 320));
+    expect(camera.angle, angle);
+    expect(camera.visibleWorld.contains(seat.worldCenter), isTrue);
+    expect(hit(camera.toScreen(seat.worldCenter)), seat);
+    camera.moveTo(camera.overview);
+    expect(camera.angle, 0);
+  });
+
   test('accepts edge and conservative tolerance but rejects gap and filtered positions', () {
     camera.moveTo(CameraPose(seat.worldCenter, 4));
     for (final delta in [Seat.radius - .05, Seat.radius + .05]) {

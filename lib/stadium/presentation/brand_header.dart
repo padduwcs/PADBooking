@@ -1,77 +1,54 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../rendering/stadium_palette.dart';
-
 class BrandHeader extends StatelessWidget {
-  const BrandHeader({super.key, required this.compact, required this.inline});
+  const BrandHeader({super.key, required this.compact});
 
+  static const lockupKey = Key('brand-lockup');
   final bool compact;
-  final bool inline;
 
   @override
   Widget build(BuildContext context) {
-    final wordmark = Image.asset(
-      'assets/branding/wordmark.png',
-      width: inline ? 134 : 166,
-      fit: BoxFit.contain,
-      alignment: Alignment.centerLeft,
-      semanticLabel: 'PADBooking',
-    );
-    const tagline = Text(
-      'Position Allocation & Digital Booking',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        color: StadiumPalette.mutedOnDark,
-        fontSize: 10,
-        fontWeight: FontWeight.w600,
-      ),
-    );
+    final colors = Theme.of(context).colorScheme;
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: StadiumPalette.dark,
-        border: Border(bottom: BorderSide(color: StadiumPalette.roofEdge)),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            compact ? 5 : 10,
-            16,
-            compact ? 7 : 11,
-          ),
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, compact ? 3 : 7, 16, compact ? 5 : 10),
+        child: Center(
           child: Row(
+            key: lockupKey,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(
                 'assets/branding/emblem.png',
-                width: inline
-                    ? 34
-                    : compact
-                    ? 39
-                    : 49,
+                width: compact ? 36 : 45,
+                filterQuality: FilterQuality.high,
                 excludeFromSemantics: true,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: inline
-                    ? Row(
-                        children: [
-                          wordmark,
-                          const SizedBox(width: 14),
-                          const Flexible(child: tagline),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          wordmark,
-                          const SizedBox(height: 4),
-                          tagline,
-                        ],
+              const SizedBox(width: 11),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'assets/branding/wordmark.png',
+                      width: compact ? 123 : 146,
+                      filterQuality: FilterQuality.high,
+                      semanticLabel: 'PADBooking',
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Position Allocation & Digital Booking',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        height: 1.1,
+                        fontSize: compact ? 8.5 : 9,
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurfaceVariant,
                       ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

@@ -43,8 +43,8 @@ Future<StadiumSection?> pickStadiumSection(
                       padding: const EdgeInsets.fromLTRB(10, 9, 6, 0),
                       child: Text(
                         entry.key.label,
-                        style: const TextStyle(
-                          color: StadiumPalette.accent,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -153,7 +153,7 @@ class _AdjacentSheetState extends State<_AdjacentSheet> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: StadiumPalette.map,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -179,8 +179,8 @@ class _AdjacentSheetState extends State<_AdjacentSheet> {
                                 (total, seat) => total + seat.price,
                               ),
                             ),
-                            style: const TextStyle(
-                              color: StadiumPalette.accent,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -254,7 +254,10 @@ class _SheetTitle extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           subtitle,
-          style: const TextStyle(fontSize: 13, color: StadiumPalette.muted),
+          style: TextStyle(
+            fontSize: 13,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     ),

@@ -1,5 +1,59 @@
 # Báo cáo kiểm thử PADBooking
 
+## Bản 2.8.0 · Sơ đồ và góc nhìn từ ghế
+
+- `flutter analyze`, 30 bài unit/widget test và bài tích hợp Android đạt. Widget test kiểm tra tiêu đề và các điều khiển căn giữa, hàng trạng thái tách riêng, thẻ góc nhìn của ghế bị khóa và bố cục với chữ 200%.
+- APK release đã cài và khởi động nguội trên Pixel 7 giả lập. Đã đối chiếu ảnh chụp sơ đồ sáng/tối và xác nhận kéo ngang trên phối cảnh làm thay đổi hướng nhìn.
+
+## Bản 2.7.0 · Bộ lọc và danh sách vé
+
+- `flutter analyze`, 30 bài unit/widget test và bài tích hợp Android đạt. Các ca kiểm tra vị trí chú thích trong khung, màu gốc của logo, bộ lọc đang mở qua đổi hướng và bố cục với chữ 200%.
+- Widget test cuộn danh sách 45 vé và xóa mục cuối. Trên Pixel 7 giả lập, bài tích hợp vuốt qua danh sách 15 vé đến mục cuối, đồng thời kiểm tra nút xác nhận vẫn bấm được.
+- APK release đã cài và khởi động nguội trên Pixel 7 giả lập. Vuốt trực tiếp trong danh sách 8 vé trên APK cho thấy các mục ở cuối danh sách và thanh cuộn.
+
+## Bản 2.6.1 · Màu logo và nút sáng/tối
+
+- `flutter analyze`, 29 bài unit/widget test và bài tích hợp Android đạt.
+- APK release chạy trên Pixel 7 giả lập. Ảnh chụp từ APK xác minh hai tông vàng và đồng trong chữ PADBooking ở cả hai chế độ, cùng vị trí nút đổi chế độ ở mép phải của hàng bộ lọc.
+
+## Bản 2.6.0 · Nhận diện và bố cục
+
+- `flutter analyze`, 29 bài unit/widget test và bài tích hợp Android đạt. Ca kiểm thử mới xác nhận cụm logo nằm giữa, nút sáng/tối nằm dưới Canvas, tiêu đề hiện tên sân đầy đủ và màu của cả hai phần logo đổi theo giao diện. Bố cục nhỏ với chữ 200% cũng đã qua kiểm thử.
+- APK release đã cài và khởi động nguội trên Pixel 7 giả lập. Ảnh chụp trực tiếp từ APK xác minh giao diện sáng, tối và bảng vé đang mở.
+
+## Bản 2.5.0 · Vuốt xoay trực tiếp
+
+- `flutter analyze` và 28 bài unit/widget test đạt. Bài kiểm thử kéo liên tục qua mốc 360° kiểm tra độ lớn mỗi bước xoay và xác nhận tâm sân giữ nguyên. Bài kiểm thử khác xoay bằng hai ngón khi đang phóng gần.
+- Bài tích hợp Pixel 7 giả lập kiểm tra pan, pinch, chọn ghế, bộ lọc, bảng vé, đổi sáng/tối, quay trọn vòng ở toàn cảnh, chạm chọn sau khi xoay và giữ trạng thái khi xoay thiết bị.
+- APK release đã cài và khởi động nguội. Ảnh chụp trên APK xác minh góc chính diện, trái, phải và phía sau ở tầng dưới, cùng góc chính diện và dọc khán đài ở tầng trên. Video demo dài khoảng 2 phút 24 giây.
+
+| Cử chỉ ở chế độ profile | Mẫu khung hình | UI p95 | Raster p95 | Vượt 16,67 ms ở UI hoặc raster |
+|---|---:|---:|---:|---:|
+| Pan và pinch | 209 | 2,010 ms | 23,008 ms | 84 |
+| Vuốt vòng quanh sân | 209 | 1,808 ms | 20,734 ms | 72 |
+| Xoay góc nhìn từ ghế | 266 | 4,475 ms | 23,486 ms | 109 |
+
+Mẫu đo trên Pixel 7 giả lập vượt ngân sách 60 Hz ở raster p95. Hiệu năng trên điện thoại thật chưa được đo.
+
+## Bản 2.4.0 · Trống Đồng ngày và đêm
+
+- `flutter analyze` và 26 bài unit/widget test đạt. Các ca kiểm thử mới xác minh chạm đúng ghế sau xoay, neo pinch khi sơ đồ đã xoay, giữ lựa chọn khi đổi sáng/tối, giữ góc xoay khi đổi kích thước và khôi phục lựa chọn giao diện.
+- Bài tích hợp Pixel 7 giả lập chạy qua luồng đặt vé cũ, sau đó thử đổi sáng/tối, vuốt xoay sơ đồ, chạm ghế ở góc mới, xoay thiết bị và đặt lại góc nhìn. APK release đã cài và khởi động nguội. Video cục bộ dài khoảng 2 phút 23 giây.
+
+| Cử chỉ ở chế độ profile | Mẫu khung hình | UI p95 | Raster p95 | Vượt 16,67 ms ở UI hoặc raster |
+|---|---:|---:|---:|---:|
+| Pan và pinch | 216 | 1,879 ms | 17,832 ms | 47 |
+| Vuốt xoay sơ đồ | 214 | 2,068 ms | 18,513 ms | 35 |
+
+Mẫu đo lấy từ Pixel 7 giả lập chạy API 37. Hiệu năng trên điện thoại thật chưa được đo.
+
+## Bản 2.3.0 · Trống Đồng dưới đèn
+
+- `flutter analyze` và 24 bài unit/widget test đạt. Các ca kiểm thử bao gồm Canvas ở màn ngang 568 × 320, bảng vé với cỡ chữ 200%, định vị vé nằm ngoài bộ lọc và giữ lựa chọn khi xoay.
+- Bài tích hợp trên Pixel 7 giả lập kiểm tra chạm nhãn khán đài, pinch hai ngón, pan, chọn/bỏ chọn, định vị/xóa từ bảng vé, lọc, Reset View, xoay dọc → ngang → dọc và xác nhận vé giả lập. Cuối luồng, bài kiểm thử mở góc nhìn từ ghế và kéo ngang để đổi hướng.
+- APK release 2.3.0 đã cài và khởi động nguội thành công. Trên chính APK này, thao tác kéo ngang đã đổi góc nhìn thấy được trong ảnh chụp trước và sau. Video demo cục bộ dài khoảng 1 phút 59 giây.
+- Mẫu đo ở chế độ profile có 215 khung hình, UI p95 **1,543 ms** và raster p95 **17,696 ms**. Có 32 khung vượt 16,67 ms ở UI hoặc raster. Kết quả được đo trên emulator Pixel 7, API 37, và chưa được đo trên điện thoại thật.
+
 ## Bản 2.2.0
 
 - Đã kiểm tra phân tích tĩnh, 23 bài unit/widget test và bài tích hợp Android trên Pixel 7 giả lập. Bài tích hợp đi qua pan, pinch, đồng bộ bảng vé, lọc, chọn hai tầng khán đài và xoay dọc → ngang → dọc.

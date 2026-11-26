@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -68,7 +70,7 @@ void main() {
     addTearDown(() => SystemChrome.setPreferredOrientations([]));
     await tester.pumpWidget(const StadiumBookingApp());
     await _orient(tester, DeviceOrientation.portraitUp);
-    await _chapter('overview', 7);
+    await _chapter('overview', 11);
     final map = _map(tester);
     final controller = map.controller;
     final camera = map.camera;
@@ -160,16 +162,20 @@ void main() {
     expect(controller.selected.single, firstSeat);
     await _chapter('booking-remove', 4);
 
-    final filter = find.widgetWithText(ChoiceChip, 'Standing');
-    await tester.ensureVisible(filter);
-    await tester.tap(filter);
+    await tester.tap(find.byKey(StadiumFilters.filterKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Loại khu'), findsOneWidget);
+    expect(find.text('Trạng thái'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Standing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Đang chọn'));
+    await tester.pumpAndSettle();
+    expect(controller.sectionFilter, isNull);
+    expect(controller.statusFilter, isNull);
+    await tester.tap(find.byKey(StadiumFilters.applyKey));
     await tester.pumpAndSettle();
     expect(controller.sectionFilter, SectionType.standing);
     expect(controller.selected.single, firstSeat);
-    await tester.tap(find.byKey(StadiumFilters.statusKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Đang chọn'));
-    await tester.pumpAndSettle();
     expect(find.text('Không có vị trí phù hợp'), findsOneWidget);
     await _chapter('filter', 6);
 
@@ -248,14 +254,84 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xem góc nhìn'));
     await tester.pumpAndSettle();
-    expect(find.text('Góc nhìn mô phỏng'), findsOneWidget);
-    expect(
-      find.text(
-        '${controller.focused!.section.type.label} · ${controller.focused!.id}',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Góc nhìn từ ghế'), findsOneWidget);
+    expect(find.text(controller.focused!.id), findsWidgets);
+    expect(find.byTooltip('Nhìn về giữa sân'), findsOneWidget);
     await _chapter('seat-preview', 6);
+    final panorama = find.byKey(const Key('seat-panorama'));
+    await tester.ensureVisible(panorama);
+    await tester.drag(panorama, const Offset(230, 0));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await _chapter('seat-preview-pan', 4);
+
+    Navigator.of(tester.element(panorama)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Đặt lại góc nhìn'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Chuyển sang chế độ sáng'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Chuyển sang chế độ tối'), findsOneWidget);
+    expect(controller.selected, group);
+    await _chapter('day', 5);
+
+    final pivot =
+        tester.getTopLeft(_surface) + camera.toScreen(StadiumGeometry.middle);
+    const radius = 102.0;
+    final orbit = await tester.startGesture(pivot + const Offset(0, -radius));
+    var turned = 0.0;
+    var previousAngle = camera.angle;
+    for (var step = 1; step <= 48; step++) {
+      final direction = -math.pi / 2 + step * .156;
+      await orbit.moveTo(pivot + Offset.fromDirection(direction, radius));
+      await tester.pump(Duration(milliseconds: _recordDemo ? 48 : 12));
+      final change = camera.angle - previousAngle;
+      turned += math.atan2(math.sin(change), math.cos(change));
+      previousAngle = camera.angle;
+    }
+    await orbit.up();
+    await tester.pumpAndSettle();
+    final angle = camera.angle;
+    expect(turned, greaterThan(2 * math.pi));
+    expect(angle, greaterThan(.5));
+    await _chapter('rotate-stadium', 5);
+    await _tapWorld(tester, group.first.worldCenter);
+    expect(controller.selected, [group.last]);
+    expect(camera.angle, angle);
+    await _orient(tester, DeviceOrientation.landscapeLeft);
+    expect(camera.angle, angle);
+    expect(controller.selected, [group.last]);
+    await _chapter('rotate-landscape', 4);
+    await tester.tap(find.byTooltip('Đặt lại góc nhìn'));
+    await tester.pumpAndSettle();
+    expect(camera.angle, 0);
+    expect(controller.selected, [group.last]);
+    await _orient(tester, DeviceOrientation.portraitUp);
+    final moreTickets = controller.stadium.seats
+        .where((seat) => controller.statusOf(seat) == SeatStatus.available)
+        .take(14)
+        .toList();
+    expect(controller.selectAvailableGroup(moreTickets), isTrue);
+    await tester.pumpAndSettle();
+    await tester.tap(_toggle);
+    await tester.pumpAndSettle();
+    final list = find.byKey(BookingSheet.listKey);
+    final listScroll = find.descendant(
+      of: list,
+      matching: find.byType(Scrollable),
+    );
+    expect(tester.widget<ListView>(list).controller!.offset, 0);
+    await tester.drag(list, const Offset(0, -160));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ListView>(list).controller!.offset, greaterThan(0));
+    await tester.scrollUntilVisible(
+      _item(moreTickets.last),
+      150,
+      scrollable: listScroll,
+    );
+    expect(_item(moreTickets.last).hitTestable(), findsOneWidget);
+    expect(find.byKey(BookingSheet.confirmKey).hitTestable(), findsOneWidget);
+    await _chapter('booking-scroll', 4);
     await _chapter('end', 1);
   });
 }

@@ -1,7 +1,7 @@
 name: stadium_booking
 description: "PADBooking · Position Allocation & Digital Booking."
 publish_to: none
-version: 2.2.0+5
+version: 2.8.0+12
 
 environment:
   sdk: ^3.14.0
@@ -22,6 +22,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
+    - assets/fonts/Lora-OFL.txt
     - assets/branding/emblem.png
     - assets/branding/wordmark.png
   fonts:
@@ -32,3 +33,6 @@ flutter:
           weight: 600
         - asset: assets/fonts/BeVietnamPro-Bold.ttf
           weight: 700
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora.ttf

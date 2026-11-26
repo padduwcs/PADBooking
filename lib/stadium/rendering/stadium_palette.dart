@@ -23,16 +23,26 @@ abstract final class StadiumPalette {
   static const roofHighlight = Color(0xFFF4D7A3);
   static const concourse = Color(0xFFE9DDCA);
 
+  static const arena = Color(0xFF111C1A);
+  static const arenaEdge = Color(0xFF0C1514);
+  static const arenaPanel = Color(0xFF192723);
+  static const arenaLine = Color(0xFF384640);
+  static const arenaMuted = Color(0xFFBECFC3);
+  static const light = Color(0xFFF8D28A);
+  static const selection = Color(0xFFF4AA4F);
+  static const turf = Color(0xFF397851);
+  static const turfStripe = Color(0xFF468C5A);
+
   static const grass = Color(0xFF345843);
   static const grassStripe = Color(0xFF41664D);
   static const pitchApron = Color(0xFFC9CDB5);
   static const fieldLine = Color(0xFFF0F1DF);
 
   static Color status(SeatStatus status) => switch (status) {
-    SeatStatus.available => paper,
-    SeatStatus.selected => accent,
-    SeatStatus.booked => const Color(0xFFA69A8A),
-    SeatStatus.locked => const Color(0xFF5B4C44),
+    SeatStatus.available => const Color(0xFFFFF2D8),
+    SeatStatus.selected => selection,
+    SeatStatus.booked => const Color(0xFF83928E),
+    SeatStatus.locked => const Color(0xFF232C32),
   };
 
   static Color zone(SectionType type) => switch (type) {
@@ -45,5 +55,17 @@ abstract final class StadiumPalette {
     SectionType.vip => const Color(0xFF805229),
     SectionType.standard => const Color(0xFF4F634D),
     SectionType.standing => const Color(0xFF685775),
+  };
+
+  static Color deck(SectionType type) => switch (type) {
+    SectionType.vip => const Color(0xFF87623A),
+    SectionType.standard => const Color(0xFF365F68),
+    SectionType.standing => const Color(0xFF614B68),
+  };
+
+  static Color deckLight(SectionType type) => switch (type) {
+    SectionType.vip => const Color(0xFFF0C57D),
+    SectionType.standard => const Color(0xFFA3D0D6),
+    SectionType.standing => const Color(0xFFD1B2D8),
   };
 }

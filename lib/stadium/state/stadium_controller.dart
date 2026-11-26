@@ -96,15 +96,18 @@ class StadiumController extends ChangeNotifier {
     return true;
   }
 
-  void setSectionFilter(SectionType? type) {
-    if (_sectionFilter == type) return;
-    _sectionFilter = type;
-    _focused = null;
-    notifyListeners();
-  }
+  void setSectionFilter(SectionType? type) =>
+      setFilters(section: type, status: _statusFilter);
 
-  void setStatusFilter(SeatStatus? status) {
-    if (_statusFilter == status) return;
+  void setStatusFilter(SeatStatus? status) =>
+      setFilters(section: _sectionFilter, status: status);
+
+  void setFilters({
+    required SectionType? section,
+    required SeatStatus? status,
+  }) {
+    if (_sectionFilter == section && _statusFilter == status) return;
+    _sectionFilter = section;
     _statusFilter = status;
     _focused = null;
     notifyListeners();

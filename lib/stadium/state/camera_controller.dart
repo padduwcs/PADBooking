@@ -4,28 +4,68 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 
 class CameraController extends ChangeNotifier {
-  CameraController(this.bounds);
+  CameraController(this.bounds, {Iterable<Offset>? footprint})
+    : _footprint = List.unmodifiable(
+        footprint ??
+            [
+              bounds.topLeft,
+              bounds.topRight,
+              bounds.bottomRight,
+              bounds.bottomLeft,
+            ],
+      ),
+      _turnedBounds = bounds {
+    _updateTurnedBounds();
+  }
 
   static const minZoom = 1.0;
   static const maxZoom = 5.5;
   static const _padding = 16.0;
 
   final Rect bounds;
+  final List<Offset> _footprint;
   Size _viewport = Size.zero;
   double _fitScale = 1;
   double _scale = 1;
   Offset _offset = Offset.zero;
+  Rect _turnedBounds;
+  double _angle = 0;
+  double _cos = 1;
+  double _sin = 0;
 
   Size get viewport => _viewport;
   double get scale => _scale;
   double get zoom => _scale / _fitScale;
   Offset get offset => _offset;
+  double get angle => _angle;
+  bool get isOverview => zoom <= 1.08;
   Offset get viewportCenter => _viewport.center(Offset.zero);
-  CameraPose get pose => CameraPose(toWorld(viewportCenter), zoom);
+  CameraPose get pose =>
+      CameraPose(toWorld(viewportCenter), zoom, angle: _angle);
   CameraPose get overview => CameraPose(bounds.center, minZoom);
 
-  Offset toScreen(Offset world) => world * _scale + _offset;
-  Offset toWorld(Offset screen) => (screen - _offset) / _scale;
+  Offset rotate(Offset point) => Offset(
+    point.dx * _cos - point.dy * _sin,
+    point.dx * _sin + point.dy * _cos,
+  );
+
+  Offset unrotate(Offset point) => Offset(
+    point.dx * _cos + point.dy * _sin,
+    point.dy * _cos - point.dx * _sin,
+  );
+
+  Offset toScreen(Offset world) => rotate(world) * _scale + _offset;
+  Offset toWorld(Offset screen) => unrotate((screen - _offset) / _scale);
+
+  Rect get visibleWorld {
+    final screen = Offset.zero & _viewport;
+    return Rect.fromPoints(
+      toWorld(screen.topLeft),
+      toWorld(screen.bottomRight),
+    ).expandToInclude(
+      Rect.fromPoints(toWorld(screen.topRight), toWorld(screen.bottomLeft)),
+    );
+  }
 
   // Layout will repaint the canvas after a size change.
   void resize(Size size) {
@@ -41,32 +81,83 @@ class CameraController extends ChangeNotifier {
   }
 
   void moveTo(CameraPose pose, {bool notify = true}) {
+    final turned = _setAngle(pose.angle);
     final scale = _fitScale * pose.zoom.clamp(minZoom, maxZoom);
-    _update(scale, viewportCenter - pose.center * scale, notify);
+    _update(
+      scale,
+      viewportCenter - rotate(pose.center) * scale,
+      notify,
+      turned: turned,
+    );
   }
 
-  void transform(Offset oldFocal, Offset newFocal, double factor) {
+  void rotateBy(double delta) {
+    if (_viewport.isEmpty || delta == 0) return;
+    final current = pose;
+    moveTo(
+      CameraPose(current.center, current.zoom, angle: current.angle + delta),
+    );
+  }
+
+  void transform(
+    Offset oldFocal,
+    Offset newFocal,
+    double factor, {
+    double rotation = 0,
+  }) {
     final anchor = toWorld(oldFocal);
     final scale = _fitScale * (zoom * factor).clamp(minZoom, maxZoom);
-    _update(scale, newFocal - anchor * scale, true);
+    final turned = rotation != 0 && _setAngle(_angle + rotation);
+    _update(scale, newFocal - rotate(anchor) * scale, true, turned: turned);
   }
 
-  void _update(double scale, Offset proposed, bool notify) {
+  bool _setAngle(double radians) {
+    final normalized = math.atan2(math.sin(radians), math.cos(radians));
+    final angle = normalized.abs() < 1e-10 ? 0.0 : normalized;
+    if (_angle == angle) return false;
+    _angle = angle;
+    _cos = math.cos(angle);
+    _sin = math.sin(angle);
+    _updateTurnedBounds();
+    return true;
+  }
+
+  void _updateTurnedBounds() {
+    var left = double.infinity;
+    var top = double.infinity;
+    var right = double.negativeInfinity;
+    var bottom = double.negativeInfinity;
+    for (final point in _footprint) {
+      final turned = rotate(point);
+      left = math.min(left, turned.dx);
+      top = math.min(top, turned.dy);
+      right = math.max(right, turned.dx);
+      bottom = math.max(bottom, turned.dy);
+    }
+    _turnedBounds = Rect.fromLTRB(left, top, right, bottom);
+  }
+
+  void _update(
+    double scale,
+    Offset proposed,
+    bool notify, {
+    bool turned = false,
+  }) {
     final constrained = Offset(
       _limitAxis(
         proposed.dx,
-        bounds.left * scale,
-        bounds.right * scale,
+        _turnedBounds.left * scale,
+        _turnedBounds.right * scale,
         _viewport.width,
       ),
       _limitAxis(
         proposed.dy,
-        bounds.top * scale,
-        bounds.bottom * scale,
+        _turnedBounds.top * scale,
+        _turnedBounds.bottom * scale,
         _viewport.height,
       ),
     );
-    if (_scale == scale && _offset == constrained) return;
+    if (!turned && _scale == scale && _offset == constrained) return;
     _scale = scale;
     _offset = constrained;
     if (notify) notifyListeners();
@@ -74,20 +165,27 @@ class CameraController extends ChangeNotifier {
 
   double _limitAxis(double shift, double start, double end, double dimension) {
     final padding = math.min(_padding, dimension * .1);
-    if (end - start <= dimension - 2 * padding) {
+    final minShift = dimension - padding - end;
+    final maxShift = padding - start;
+    if (minShift >= maxShift) {
       return (dimension - start - end) / 2;
     }
-    return shift.clamp(dimension - padding - end, padding - start);
+    return shift.clamp(minShift, maxShift);
   }
 }
 
 class CameraPose {
-  const CameraPose(this.center, this.zoom);
+  const CameraPose(this.center, this.zoom, {this.angle = 0});
   final Offset center;
   final double zoom;
+  final double angle;
 
-  CameraPose interpolate(CameraPose other, double progress) => CameraPose(
-    Offset.lerp(center, other.center, progress)!,
-    lerpDouble(zoom, other.zoom, progress)!,
-  );
+  CameraPose interpolate(CameraPose other, double progress) {
+    final turn = other.angle - angle;
+    return CameraPose(
+      Offset.lerp(center, other.center, progress)!,
+      lerpDouble(zoom, other.zoom, progress)!,
+      angle: angle + math.atan2(math.sin(turn), math.cos(turn)) * progress,
+    );
+  }
 }
