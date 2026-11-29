@@ -4,7 +4,7 @@
 
 - Khôi phục hai hàng trạng thái ghế dưới sơ đồ. Màu phân khu được giải thích trong bộ lọc **Loại khu**. Widget test kiểm tra chú thích có đúng bốn trạng thái.
 - Phân tích tĩnh, 33 bài unit/widget test và luồng tích hợp Android đều đạt. APK release 2.9.1 được build từ thư mục sạch, cài và khởi động nguội trên Pixel 7 giả lập.
-- Kiểm tra cùng một sơ đồ ở chế độ sáng và tối trên APK release. Hai ảnh từ APK được đặt cạnh nhau trong README. Video dài khoảng 2 phút 43 giây và có thao tác đổi chế độ.
+- Kiểm tra cùng một sơ đồ ở chế độ sáng và tối trên APK release. Hai ảnh từ APK được đặt cạnh nhau trong README. Video nộp bài dài 1 phút 30 giây, quay liền mạch trên APK release với các cử chỉ trực tiếp qua Android. Video bắt đầu bằng xoay và nghiêng mô hình 3D, rồi ghi lại pan, pinch hai ngón, chọn và bỏ chọn ghế, lọc, bảng vé, Reset View, xoay thiết bị, xem góc nhìn ghế và xác nhận đặt vé.
 
 [APK release](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-2.9.1.apk) · [SHA-256](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-2.9.1.sha256) · [Video minh họa](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-demo-2.9.1.mp4).
 
@@ -33,7 +33,7 @@ Phép đo dùng Impeller/OpenGLES trên emulator. Raster p95 vượt ngân sách
 
 Bài tích hợp Android đạt. Video dài khoảng 2 phút 45 giây, quay luồng tích hợp và có phụ đề. APK release được build từ mã đã commit trong thư mục sạch, cài và khởi động nguội trên emulator. Sau khi mở sơ đồ, hai vị trí được chọn và hiển thị cùng nút xác nhận trong bảng vé. Ảnh trong README lấy từ APK release.
 
-[APK release](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-2.9.0.apk) · [SHA-256](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-2.9.0.sha256) · [Video minh họa](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-demo-2.9.0.mp4) · [Nhật ký AI](docs/AI_LOG.md).
+[APK release](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-2.9.0.apk) · [SHA-256](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-2.9.0.sha256) · [Video minh họa](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-demo-2.9.0.mp4) · [Nhật ký AI](AI_LOG.md).
 
 ## Bản 2.8.0 · Sơ đồ và góc nhìn từ ghế
 

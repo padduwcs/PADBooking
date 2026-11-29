@@ -22,9 +22,14 @@ PADBooking sử dụng OpenAI Codex để hỗ trợ đọc đề, lập trình 
 
 - **Nhiệm vụ và mã nguồn.** Codex đối chiếu bản hiện tại với đề giữa kỳ, kiểm tra dữ liệu 240 vị trí và bổ sung chú thích màu VIP, Standard, Standing theo bảng màu Canvas. Agent cập nhật bài tích hợp để đi qua màn giới thiệu và quay luồng kiểm thử Android. Các phần liên quan gồm `lib/stadium/presentation/stadium_filters.dart`, `test/widget_test.dart` và `integration_test/stadium_flow_test.dart`.
 - **Vấn đề phát hiện khi rà bài.** README còn mô tả cả 200 và 240 vị trí, APK trên GitHub thuộc bản 200 vị trí và video minh họa thuộc bản 2.2.0. Codex cập nhật các tham chiếu về cùng một bản và chuẩn bị APK, video, báo cáo kiểm thử và checksum cho bản 2.9.0.
-- **Kiểm tra và giới hạn.** Codex đối chiếu từng yêu cầu với luồng tích hợp, kiểm tra chú thích ở chế độ dọc/ngang và kiểm tra APK release trên Android giả lập. Bài tích hợp phát cử chỉ qua Flutter, gồm hai con trỏ độc lập cho pinch và chuyển hướng màn hình qua Android. Kết quả đo profile áp dụng cho thiết bị giả lập. [Báo cáo kiểm thử](../TEST_REPORT.md).
+- **Kiểm tra và giới hạn.** Codex đối chiếu từng yêu cầu với luồng tích hợp, kiểm tra chú thích ở chế độ dọc/ngang và kiểm tra APK release trên Android giả lập. Bài tích hợp phát cử chỉ qua Flutter, gồm hai con trỏ độc lập cho pinch và chuyển hướng màn hình qua Android. Kết quả đo profile áp dụng cho thiết bị giả lập. [Báo cáo kiểm thử](TEST_REPORT.md).
 - **Quyết định của chủ dự án.** Chủ dự án cung cấp thiết kế nhận diện và các ảnh tham khảo, chốt bản 240 vị trí để nộp và chọn cấu trúc README tóm tắt, nhật ký chi tiết trong `docs/`. Việc tự chạy thử để bảo vệ và xác nhận quyền truy cập của giảng viên do chủ dự án thực hiện.
 
 ## Bản 2.9.1
 
 Theo phản hồi của chủ dự án, Codex khôi phục bố cục chú thích hai hàng như trước, với bốn trạng thái ghế. Agent bổ sung kiểm tra số mục trong chú thích và cập nhật README bằng ảnh cùng sơ đồ ở cả chế độ sáng và tối, chụp từ APK release.
+
+
+## Hồ sơ nộp bài
+
+Chủ dự án rà lại trang GitHub và video, rồi yêu cầu rút gọn README và quay lại luồng sử dụng từ màn giới thiệu. OpenAI Codex tổ chức lại tài liệu, ghi màn hình APK 2.9.1 trên Android và rà các đoạn thao tác trước khi cập nhật video trên GitHub.
