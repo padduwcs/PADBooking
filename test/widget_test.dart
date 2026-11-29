@@ -422,21 +422,13 @@ void main() {
     for (final status in SeatStatus.values) {
       expect(find.text(status.label).hitTestable(), findsOneWidget);
     }
-    for (final type in SectionType.values) {
-      expect(
-        find.descendant(of: legend, matching: find.text(type.label)),
-        findsOneWidget,
-      );
-    }
     final legendEntries = find.descendant(
       of: legend,
       matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is SeatStatusMark ||
-            widget is Text &&
-                SeatStatus.values.any((status) => status.label == widget.data),
+        (widget) => widget is SeatStatusMark || widget is Text,
       ),
     );
+    expect(legendEntries, findsNWidgets(SeatStatus.values.length * 2));
     final entryBounds = [
       for (var i = 0; i < legendEntries.evaluate().length; i++)
         tester.getRect(legendEntries.at(i)),

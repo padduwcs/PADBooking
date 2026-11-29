@@ -1,5 +1,13 @@
 # Báo cáo kiểm thử PADBooking
 
+## Bản 2.9.1 · Khôi phục bố cục chú thích
+
+- Khôi phục hai hàng trạng thái ghế dưới sơ đồ. Màu phân khu được giải thích trong bộ lọc **Loại khu**. Widget test kiểm tra chú thích có đúng bốn trạng thái.
+- Phân tích tĩnh, 33 bài unit/widget test và luồng tích hợp Android đều đạt. APK release 2.9.1 được build từ thư mục sạch, cài và khởi động nguội trên Pixel 7 giả lập.
+- Kiểm tra cùng một sơ đồ ở chế độ sáng và tối trên APK release. Hai ảnh từ APK được đặt cạnh nhau trong README. Video dài khoảng 2 phút 43 giây và có thao tác đổi chế độ.
+
+[APK release](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-2.9.1.apk) · [SHA-256](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-2.9.1.sha256) · [Video minh họa](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-demo-2.9.1.mp4).
+
 ## Bản 2.9.0 · Bản nộp giữa kỳ
 
 Kiểm thử trên Windows 11, Flutter 3.50.1 và Android AVD Pixel 7, API 37. `dart format --output=none --set-exit-if-changed lib test integration_test`, `flutter analyze` và 33 bài unit/widget test đều đạt.

@@ -2,15 +2,17 @@
 
 **PADBooking** là ứng dụng Flutter cho Android mô phỏng sơ đồ chỗ ngồi tại sân vận động Trống Đồng ở Hà Nội. Người dùng có thể khám phá **4 khán đài, 8 khu và 240 vị trí**, xem góc nhìn ra sân từ ghế, chọn chỗ và xác nhận đặt vé giả lập.
 
-[**Tải APK 2.9.0**](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-2.9.0.apk) · [**Video minh họa**](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-demo-2.9.0.mp4) · [Ghi chú phát hành](https://github.com/padduwcs/PADBooking/releases/tag/v2.9.0) · [Báo cáo kiểm thử](TEST_REPORT.md)
+[**Tải APK 2.9.1**](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-2.9.1.apk) · [**Video minh họa**](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-demo-2.9.1.mp4) · [Ghi chú phát hành](https://github.com/padduwcs/PADBooking/releases/tag/v2.9.1) · [Báo cáo kiểm thử](TEST_REPORT.md)
 
-## Sân vận động Trống Đồng · 2.9.0
+## Sân vận động Trống Đồng · 2.9.1
 
-![Màn giới thiệu, toàn cảnh và bảng vé trong PADBooking 2.9.0](.github/media/padbooking-screens-2.9.0.webp)
+| Chế độ sáng | Chế độ tối |
+|:---:|:---:|
+| ![Sơ đồ Trống Đồng ở chế độ sáng](.github/media/padbooking-2.9.1-light.webp) | ![Sơ đồ Trống Đồng ở chế độ tối](.github/media/padbooking-2.9.1-dark.webp) |
 
 Nút mặt trời hoặc mặt trăng ở cuối hàng công cụ đổi chế độ sáng/tối của giao diện, sơ đồ và góc nhìn ghế. Từ toàn cảnh, vuốt một ngón theo vòng quanh sân để xoay trực tiếp. Ở mọi mức zoom, xoay hai ngón để đổi góc, chụm để thu phóng. Khi phóng gần, kéo một ngón để dịch bản đồ.
 
-Một `CustomPainter` vẽ toàn bộ 240 vị trí. Chú thích dưới sơ đồ giải thích bốn trạng thái ghế và màu của ba loại khu. Thẻ góc nhìn đặt các nút đổi hướng trên phối cảnh và giữ giá cùng nút chọn ở chân thẻ.
+Một `CustomPainter` vẽ toàn bộ 240 vị trí. Chú thích dưới sơ đồ giải thích bốn trạng thái ghế. Xem màu VIP, Standard và Standing trong bộ lọc **Loại khu**. Thẻ góc nhìn đặt các nút đổi hướng trên phối cảnh và giữ giá cùng nút chọn ở chân thẻ.
 
 Biểu tượng trống đồng và chữ PADBooking dùng màu từ nhận diện do chủ dự án thiết kế. [Logo SVG gốc](assets/branding/PADBooking.svg).
 
@@ -41,7 +43,7 @@ Thay `emulator-5554` bằng ID thiết bị từ `flutter devices`. Có thể m�
 flutter build apk --release
 ```
 
-APK đa kiến trúc nằm ở `build/app/outputs/flutter-apk/app-release.apk` và dùng chữ ký debug để cài thử. [Mã kiểm tra SHA-256 của bản phát hành](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-2.9.0.sha256).
+APK đa kiến trúc nằm ở `build/app/outputs/flutter-apk/app-release.apk` và dùng chữ ký debug để cài thử. [Mã kiểm tra SHA-256 của bản phát hành](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-2.9.1.sha256).
 
 ## Luồng sử dụng
 
@@ -115,7 +117,7 @@ flutter test integration_test/stadium_flow_test.dart -d emulator-5554
 flutter drive --profile -d emulator-5554 --driver=integration_test/driver.dart --target=integration_test/performance_test.dart
 ```
 
-Video 2.9.0 ghi lại luồng kiểm thử trên Android giả lập, gồm pan, pinch, chọn và bỏ chọn sau khi biến đổi sơ đồ, lọc, đồng bộ bảng vé hai chiều, Reset View và giữ lựa chọn khi xoay thiết bị. Bản phát hành và video mở được bằng tài khoản có quyền truy cập repo. [Video 2.9.0](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-demo-2.9.0.mp4) · [Báo cáo kiểm thử](TEST_REPORT.md).
+Video 2.9.1 ghi lại luồng kiểm thử trên Android giả lập, gồm pan, pinch, chọn và bỏ chọn sau khi biến đổi sơ đồ, lọc, đồng bộ bảng vé hai chiều, Reset View, giữ lựa chọn khi xoay thiết bị và chuyển chế độ sáng/tối. Bản phát hành và video mở được bằng tài khoản có quyền truy cập repo. [Video 2.9.1](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-demo-2.9.1.mp4) · [Báo cáo kiểm thử](TEST_REPORT.md).
 
 ## Nhật ký sử dụng AI Agent
 

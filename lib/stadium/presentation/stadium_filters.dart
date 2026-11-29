@@ -277,12 +277,6 @@ class StadiumLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final day = colors.brightness == Brightness.light;
-    final labelStyle = TextStyle(
-      fontSize: 11,
-      height: 1.2,
-      color: colors.onSurface,
-    );
     Widget entry(SeatStatus status) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -290,7 +284,14 @@ class StadiumLegend extends StatelessWidget {
         spacing: 6,
         children: [
           SeatStatusMark(status: status, size: 12),
-          Text(status.label, style: labelStyle),
+          Text(
+            status.label,
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.2,
+              color: colors.onSurface,
+            ),
+          ),
         ],
       ),
     );
@@ -304,55 +305,17 @@ class StadiumLegend extends StatelessWidget {
       heightFactor: 1,
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Column(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: 4,
+          spacing: 12,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 12,
-              children: [
-                group(SeatStatus.available, SeatStatus.booked),
-                SizedBox(
-                  width: 1,
-                  height: 28,
-                  child: ColoredBox(
-                    color: colors.outline.withValues(alpha: .44),
-                  ),
-                ),
-                group(SeatStatus.selected, SeatStatus.locked),
-              ],
+            group(SeatStatus.available, SeatStatus.booked),
+            SizedBox(
+              width: 1,
+              height: 28,
+              child: ColoredBox(color: colors.outline.withValues(alpha: .44)),
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                for (final type in SectionType.values)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 4,
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: day
-                              ? StadiumPalette.zone(type)
-                              : StadiumPalette.deck(type),
-                          borderRadius: BorderRadius.circular(2),
-                          border: Border.all(
-                            color: day
-                                ? StadiumPalette.zoneInk(type)
-                                : StadiumPalette.deckLight(type),
-                            width: .8,
-                          ),
-                        ),
-                      ),
-                      Text(type.label, style: labelStyle),
-                    ],
-                  ),
-              ],
-            ),
+            group(SeatStatus.selected, SeatStatus.locked),
           ],
         ),
       ),
