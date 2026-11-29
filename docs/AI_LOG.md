@@ -29,7 +29,8 @@ PADBooking sử dụng OpenAI Codex để hỗ trợ đọc đề, lập trình 
 
 Theo phản hồi của chủ dự án, Codex khôi phục bố cục chú thích hai hàng như trước, với bốn trạng thái ghế. Agent bổ sung kiểm tra số mục trong chú thích và cập nhật README bằng ảnh cùng sơ đồ ở cả chế độ sáng và tối, chụp từ APK release.
 
-
 ## Hồ sơ nộp bài
 
-Chủ dự án rà lại trang GitHub và video, rồi yêu cầu rút gọn README và quay lại luồng sử dụng từ màn giới thiệu. OpenAI Codex tổ chức lại tài liệu, ghi màn hình APK 2.9.1 trên Android và rà các đoạn thao tác trước khi cập nhật video trên GitHub.
+Chủ dự án rà lại README và video, rồi yêu cầu giới thiệu PADBooking đầy đủ, trình bày cả hai giao diện và giúp người xem theo dõi cử chỉ trong video. Codex dùng nhận diện và ảnh chụp từ APK 2.9.1 để trình bày trải nghiệm. Phần kỹ thuật giải thích dữ liệu, camera, hit-testing, trạng thái và cách giảm chi phí vẽ.
+
+Video trước cho thấy kết quả thao tác nhưng khó thấy điểm chạm. Codex quay lại màn hình với nhịp chậm hơn, đồng bộ vòng tròn với các sự kiện chạm Android và đối chiếu trên các đoạn kéo, chạm ghế và pinch hai ngón trước khi đăng.

@@ -4,7 +4,9 @@
 
 - Khôi phục hai hàng trạng thái ghế dưới sơ đồ. Màu phân khu được giải thích trong bộ lọc **Loại khu**. Widget test kiểm tra chú thích có đúng bốn trạng thái.
 - Phân tích tĩnh, 33 bài unit/widget test và luồng tích hợp Android đều đạt. APK release 2.9.1 được build từ thư mục sạch, cài và khởi động nguội trên Pixel 7 giả lập.
-- Kiểm tra cùng một sơ đồ ở chế độ sáng và tối trên APK release. Hai ảnh từ APK được đặt cạnh nhau trong README. Video nộp bài dài 1 phút 30 giây, quay liền mạch trên APK release với các cử chỉ trực tiếp qua Android. Video bắt đầu bằng xoay và nghiêng mô hình 3D, rồi ghi lại pan, pinch hai ngón, chọn và bỏ chọn ghế, lọc, bảng vé, Reset View, xoay thiết bị, xem góc nhìn ghế và xác nhận đặt vé.
+- Kiểm tra cùng một sơ đồ ở chế độ sáng và tối trên APK release. Hai ảnh được đặt cạnh nhau trong README.
+- Video nộp bài dài 2 phút 44 giây, quay một lượt trên APK release chạy trên Android giả lập. Vòng tròn trong video theo tọa độ và thời điểm của các thao tác chạm, kéo và pinch. Đã đối chiếu điểm chạm ở các đoạn xoay mô hình, chọn ghế và thu phóng hai ngón.
+- Video đi từ màn giới thiệu 3D đến xác nhận đặt vé, gồm điều hướng khán đài, pan, pinch, lọc, bảng vé, Reset View, giữ vé khi xoay thiết bị, tìm ghế liền nhau, xem góc nhìn ghế và đổi sáng/tối.
 
 [APK release](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-2.9.1.apk) · [SHA-256](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-2.9.1.sha256) · [Video minh họa](https://github.com/padduwcs/PADBooking/releases/download/v2.9.1/PADBooking-demo-2.9.1.mp4).
 
