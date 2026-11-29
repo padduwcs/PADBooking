@@ -1,41 +1,57 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/mock_stadium.dart';
 import '../domain/stadium.dart';
 import '../domain/stadium_geometry.dart';
+import '../rendering/venue_backdrop.dart';
 import '../state/camera_controller.dart';
 import '../state/stadium_controller.dart';
 import 'booking_sheet.dart';
 import 'brand_header.dart';
 import 'currency.dart';
-import 'seat_details.dart';
 import 'stadium_canvas.dart';
 import 'stadium_filters.dart';
+import 'stadium_title.dart';
 import 'stadium_quick_actions.dart';
 
 class StadiumScreen extends StatefulWidget {
-  const StadiumScreen({super.key, required this.onToggleAppearance});
+  const StadiumScreen({
+    super.key,
+    required this.stadium,
+    required this.canvasKey,
+    required this.titleAnchor,
+    required this.brandAnchor,
+    required this.showIdentity,
+    required this.onToggleAppearance,
+    required this.onOpenIntro,
+  });
 
+  final Stadium stadium;
+  final GlobalKey<StadiumCanvasState> canvasKey;
+  final GlobalKey titleAnchor;
+  final GlobalKey brandAnchor;
+  final bool showIdentity;
   final VoidCallback onToggleAppearance;
+  final VoidCallback onOpenIntro;
 
   @override
   State<StadiumScreen> createState() => _StadiumScreenState();
 }
 
 class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
-  final _canvas = GlobalKey<StadiumCanvasState>();
+  GlobalKey<StadiumCanvasState> get _canvas => widget.canvasKey;
   final _savedBooking = RestorableString('');
   final _expanded = RestorableBool(false);
   final _activeStand = ValueNotifier<StadiumStand?>(null);
   final _activeSection = ValueNotifier<StadiumSection?>(null);
-  late final _controller = StadiumController(createMockStadium());
+  late final _controller = StadiumController(widget.stadium);
   late final _camera = CameraController(
     _controller.stadium.bounds,
     footprint: StadiumGeometry.cameraFootprint,
+    uprightBounds: StadiumStand.values.map(StadiumGeometry.standLabelBounds),
   );
 
   @override
@@ -163,116 +179,106 @@ class _StadiumScreenState extends State<StadiumScreen> with RestorationMixin {
       systemNavigationBarContrastEnforced: false,
     ),
     child: Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final safe = MediaQuery.paddingOf(context);
-          final width = constraints.maxWidth - safe.horizontal;
-          final height = constraints.maxHeight - safe.vertical;
-          final wide = width > height;
-          final compact = wide || height < 620;
-          final inlineSeatActions =
-              !wide &&
-              compact &&
-              MediaQuery.textScalerOf(context).scale(13) >= 18;
-          final filters = StadiumFilters(
-            controller: _controller,
-            onPickSection: _pickSection,
-            onFindSeats: _findSeats,
-            onToggleAppearance: widget.onToggleAppearance,
-          );
-          final map = _MapPanel(
-            canvas: _canvas,
-            controller: _controller,
-            camera: _camera,
-            activeStand: _activeStand,
-            activeSection: _activeSection,
-            compact: compact,
-            inlineSeatActions: inlineSeatActions,
-          );
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              BrandHeader(compact: compact),
-              Expanded(
-                child: SafeArea(
-                  top: false,
-                  child: wide
-                      ? Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: map),
-                              const SizedBox(width: 12),
-                              SizedBox(
-                                width: math.min(340, width * .41),
-                                child: LayoutBuilder(
-                                  builder: (context, space) => Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Expanded(
-                                        child: SingleChildScrollView(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                              filters,
-                                              _SeatReadout(
-                                                controller: _controller,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      _booking(
-                                        math.max(0, space.maxHeight - 60),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const VenueBackdrop(intro: false),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final safe = MediaQuery.paddingOf(context);
+              final width = constraints.maxWidth - safe.horizontal;
+              final height = constraints.maxHeight - safe.vertical;
+              final wide = width > height;
+              final footerSpace =
+                  !_expanded.value &&
+                      MediaQuery.textScalerOf(context).scale(12) <= 15
+                  ? ((height - width * 1.38) * .125).clamp(0.0, 45.0)
+                  : 0.0;
+              final filters = StadiumFilters(
+                controller: _controller,
+                onPickSection: _pickSection,
+                onFindSeats: _findSeats,
+                onToggleAppearance: widget.onToggleAppearance,
+              );
+              final map = _MapPanel(
+                canvas: _canvas,
+                controller: _controller,
+                camera: _camera,
+                activeStand: _activeStand,
+                activeSection: _activeSection,
+                titleAnchor: widget.titleAnchor,
+                showTitle: widget.showIdentity,
+                showFilterStatus: !wide,
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  BrandHeader(
+                    actions: filters,
+                    onOpenIntro: widget.onOpenIntro,
+                    anchor: widget.brandAnchor,
+                    visible: widget.showIdentity,
+                  ),
+                  Expanded(
+                    child: SafeArea(
+                      top: false,
+                      child: wide
+                          ? Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                4,
+                                0,
+                                12,
+                                8,
                               ),
-                            ],
-                          ),
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            filters,
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  12,
-                                  2,
-                                  12,
-                                  0,
-                                ),
-                                child: map,
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                              child: Column(
+                              child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  if (!inlineSeatActions)
-                                    _SeatReadout(controller: _controller),
-                                  _booking(
-                                    math.min(
-                                      336,
-                                      height * (compact ? .30 : .39),
+                                  Expanded(child: map),
+                                  const SizedBox(width: 12),
+                                  SizedBox(
+                                    width: math.min(360, width * .41),
+                                    child: Column(
+                                      children: [
+                                        _MapFilterStatus(
+                                          controller: _controller,
+                                        ),
+                                        Expanded(
+                                          child: LayoutBuilder(
+                                            builder: (context, space) => Align(
+                                              alignment: AlignmentDirectional
+                                                  .bottomEnd,
+                                              child: _booking(space.maxHeight),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: map),
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    16,
+                                    footerSpace > 0 ? 17 : 8,
+                                    16,
+                                    8 + footerSpace,
+                                  ),
+                                  child: _booking(math.min(320, height * .38)),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                ),
-              ),
-            ],
-          );
-        },
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     ),
   );
@@ -296,8 +302,9 @@ class _MapPanel extends StatelessWidget {
     required this.camera,
     required this.activeStand,
     required this.activeSection,
-    required this.compact,
-    required this.inlineSeatActions,
+    required this.titleAnchor,
+    required this.showTitle,
+    required this.showFilterStatus,
   });
 
   final GlobalKey<StadiumCanvasState> canvas;
@@ -305,164 +312,117 @@ class _MapPanel extends StatelessWidget {
   final CameraController camera;
   final ValueNotifier<StadiumStand?> activeStand;
   final ValueNotifier<StadiumSection?> activeSection;
-  final bool compact;
-  final bool inlineSeatActions;
+  final GlobalKey titleAnchor;
+  final bool showTitle;
+  final bool showFilterStatus;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _MapHeading(
-          controller: controller,
-          activeStand: activeStand,
-          activeSection: activeSection,
-          compact: compact,
-        ),
-        Expanded(
-          child: Material(
-            color: colors.surface,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              side: BorderSide(color: colors.outlineVariant),
-              borderRadius: const BorderRadius.all(Radius.circular(16)),
-            ),
-            child: StadiumCanvas(
-              key: canvas,
-              camera: camera,
-              controller: controller,
-              activeStand: activeStand,
-              activeSection: activeSection,
-            ),
-          ),
-        ),
-        const StadiumLegend(),
-        _MapControls(
-          canvas: canvas,
-          inlineController: inlineSeatActions ? controller : null,
-        ),
-      ],
-    );
-  }
-}
-
-class _MapHeading extends StatelessWidget {
-  const _MapHeading({
-    required this.controller,
-    required this.activeStand,
-    required this.activeSection,
-    required this.compact,
-  });
-
-  final StadiumController controller;
-  final ValueListenable<StadiumStand?> activeStand;
-  final ValueListenable<StadiumSection?> activeSection;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([controller, activeStand, activeSection]),
-    builder: (context, _) {
-      final colors = Theme.of(context).colorScheme;
-      final stand = activeStand.value;
-      final section = activeSection.value;
-      final status = controller.statusFilter;
-      final hasFilter = controller.hasFilter;
-      final focused = controller.focused;
-      final outside = focused != null && !controller.matches(focused);
-      final matches = controller.matchingCount;
-      final location = stand?.label ?? 'Sân vận động Trống Đồng';
-      final title = outside
-          ? 'Vị trí ngoài bộ lọc'
-          : matches == 0
-          ? 'Không có vị trí phù hợp'
-          : location;
-      final isVenue = title == location && stand == null;
-      final criteria = [
-        if (controller.sectionFilter case final type?) type.label,
-        if (status != null) status.label,
-      ];
-      final subtitle = hasFilter
-          ? '${outside ? '${focused.id} · ' : ''}$matches kết quả · ${criteria.join(' · ')}'
-          : section != null
-          ? '${section.tier.label} · ${section.type.label} · ${section.id}'
-          : stand != null
-          ? 'Hai tầng'
-          : null;
-      final media = MediaQuery.of(context);
-      final fitTitle =
-          (media.orientation == Orientation.landscape &&
-              media.size.height < 370) ||
-          (compact && media.textScaler.scale(13) >= 18);
-      final heading = Text(
-        title,
-        textAlign: TextAlign.center,
-        maxLines: fitTitle ? 1 : 2,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontFamily: isVenue ? 'Lora' : null,
-          fontVariations: isVenue ? const [FontVariation.weight(600)] : null,
-          fontSize: isVenue ? (compact ? 17 : 23) : (compact ? 15 : 18),
-          color: colors.onSurface,
-          height: 1.2,
-          letterSpacing: -.3,
-          fontWeight: isVenue ? FontWeight.w400 : FontWeight.w700,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, space) {
+      final extraHeight = space.maxHeight - space.maxWidth;
+      final guideFontSize = MediaQuery.textScalerOf(context).scale(12);
+      final insetGuide = extraHeight >= 160 && guideFontSize <= 15;
+      final reserveGuide = !insetGuide && guideFontSize <= 16;
+      final titleInset = insetGuide
+          ? (extraHeight * .07).clamp(9.0, 17.0)
+          : 8.0;
+      final standGuide = ListenableBuilder(
+        listenable: Listenable.merge([camera, controller, activeStand]),
+        child: insetGuide
+            ? const _StandGuide()
+            : const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: _StandGuide(),
+              ),
+        builder: (context, guide) => Visibility(
+          visible:
+              camera.isOverview &&
+              activeStand.value == null &&
+              !controller.hasFilter &&
+              controller.focused == null,
+          maintainSize: reserveGuide,
+          maintainAnimation: reserveGuide,
+          maintainState: reserveGuide,
+          child: guide!,
         ),
       );
-      return Padding(
-        padding: EdgeInsets.fromLTRB(8, compact ? 3 : 7, 8, compact ? 6 : 12),
-        child: Column(
-          children: [
-            if (fitTitle)
-              FittedBox(fit: BoxFit.scaleDown, child: heading)
-            else
-              heading,
-            if (subtitle != null)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: Padding(
-                      padding: EdgeInsets.only(top: hasFilter ? 0 : 3),
-                      child: Text(
-                        subtitle,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          height: 1.16,
-                          color: colors.onSurfaceVariant,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              14,
+              titleInset,
+              14,
+              insetGuide ? 5 : 3,
+            ),
+            child: StadiumTitle(
+              nameSize: space.maxHeight < 380 ? 34 : 51,
+              anchor: titleAnchor,
+              visible: showTitle,
+            ),
+          ),
+          if (showFilterStatus) _MapFilterStatus(controller: controller),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, frame) {
+                final spareHeight = frame.maxHeight - frame.maxWidth;
+                // Leave room under the overview for its guide.
+                final mapInset = insetGuide
+                    ? (spareHeight - 59).clamp(0.0, 68.0)
+                    : 0.0;
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      bottom: mapInset,
+                      child: ListenableBuilder(
+                        listenable: camera,
+                        child: StadiumCanvas(
+                          key: canvas,
+                          camera: camera,
+                          controller: controller,
+                          activeStand: activeStand,
+                          activeSection: activeSection,
                         ),
+                        builder: (context, canvas) {
+                          final closeUp = ((camera.zoom - 1.08) / .42).clamp(
+                            0.0,
+                            1.0,
+                          );
+                          // Split the spare space above and below an enlarged map.
+                          // The canvas keeps its size throughout the gesture.
+                          return Transform.translate(
+                            offset: Offset(
+                              0,
+                              mapInset * .5 * Curves.easeOut.transform(closeUp),
+                            ),
+                            child: canvas,
+                          );
+                        },
                       ),
                     ),
-                  ),
-                  if (hasFilter)
-                    TextButton(
-                      onPressed: controller.clearFilters,
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(44, 34),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        textStyle: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    if (insetGuide)
+                      Positioned(
+                        bottom: math.max(0, (spareHeight + mapInset) / 2 - 34),
+                        left: 12,
+                        right: 12,
+                        child: IgnorePointer(child: standGuide),
                       ),
-                      child: const Text('Xóa lọc'),
-                    ),
-                ],
-              ),
-          ],
-        ),
+                  ],
+                );
+              },
+            ),
+          ),
+          if (!insetGuide) standGuide,
+          _MapToolbar(canvas: canvas, roomy: insetGuide),
+        ],
       );
     },
   );
 }
 
-class _SeatReadout extends StatelessWidget {
-  const _SeatReadout({required this.controller});
+class _MapFilterStatus extends StatelessWidget {
+  const _MapFilterStatus({required this.controller});
 
   final StadiumController controller;
 
@@ -470,170 +430,334 @@ class _SeatReadout extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) {
+      if (!controller.hasFilter) return const SizedBox.shrink();
       final colors = Theme.of(context).colorScheme;
-      final seat = controller.focused;
-      final largeText = MediaQuery.textScalerOf(context).scale(13) >= 18;
-      if (seat == null) return const SizedBox.shrink();
-      final status = controller.statusOf(seat);
+      final status = controller.statusFilter;
+      final focused = controller.focused;
+      final outside = focused != null && !controller.matches(focused);
+      final matches = controller.matchingCount;
+      final title = outside
+          ? 'Vị trí ngoài bộ lọc'
+          : matches == 0
+          ? 'Không có vị trí phù hợp'
+          : 'Kết quả lọc';
+      final criteria = [
+        if (controller.sectionFilter case final type?) type.label,
+        if (status != null) status.label,
+      ];
+      final subtitle =
+          '${outside ? '${focused.id} · ' : ''}$matches kết quả · ${criteria.join(' · ')}';
+
       return Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Material(
-          color: colors.surface,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            side: BorderSide(color: colors.outlineVariant),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  key: const Key('seat-details'),
-                  onTap: () => showSeatDetails(context, controller, seat),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(11, 5, 2, 5),
-                    child: Row(
-                      children: [
-                        SeatStatusMark(status: status),
-                        const SizedBox(width: 7),
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                largeText
-                                    ? seat.id
-                                    : '${seat.id} · ${formatPrice(seat.price)}',
-                                semanticsLabel: largeText
-                                    ? '${seat.id} · ${formatPrice(seat.price)} · ${status.label}'
-                                    : null,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.onSurface,
-                                ),
-                              ),
-                              if (!largeText)
-                                Text(
-                                  status.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.chevron_right,
-                          size: 16,
-                          color: colors.primary,
-                        ),
-                      ],
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 12, 4),
+        child: Row(
+          spacing: 6,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSurface,
                     ),
                   ),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.2,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: controller.clearFilters,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                minimumSize: const Size(44, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              IconButton(
-                tooltip: 'Xem góc nhìn từ ghế',
-                onPressed: () =>
-                    showSeatDetails(context, controller, seat, preview: true),
-                icon: Icon(
-                  Icons.visibility_outlined,
-                  size: 19,
-                  color: colors.primary,
-                ),
-                style: IconButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  fixedSize: const Size(48, 44),
-                ),
-              ),
-            ],
-          ),
+              child: const Text('Xóa lọc'),
+            ),
+          ],
         ),
       );
     },
   );
 }
 
-class _MapControls extends StatelessWidget {
-  const _MapControls({required this.canvas, this.inlineController});
-  final GlobalKey<StadiumCanvasState> canvas;
-  final StadiumController? inlineController;
+class _StandGuide extends StatelessWidget {
+  const _StandGuide();
 
   @override
   Widget build(BuildContext context) {
-    final controls = Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        _button(
-          'Thu nhỏ',
-          Icons.remove_rounded,
-          () => canvas.currentState?.zoom(1 / 1.45),
+    final colors = Theme.of(context).colorScheme;
+    final large = MediaQuery.textScalerOf(context).scale(12) > 16;
+    final night = colors.brightness == Brightness.dark;
+    const radius = BorderRadius.all(Radius.circular(18));
+    return Center(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: night
+                ? const [Color(0xFF233C2E), Color(0xFF102A20)]
+                : [colors.surface, colors.surfaceContainerHighest],
+          ),
+          borderRadius: radius,
         ),
-        _button(
-          'Phóng to',
-          Icons.add_rounded,
-          () => canvas.currentState?.zoom(1.45),
-        ),
-        _button(
-          'Đặt lại góc nhìn',
-          Icons.fit_screen_outlined,
-          () => canvas.currentState?.reset(),
-        ),
-      ],
-    );
-    final controller = inlineController;
-    if (controller == null) return Center(child: controls);
-    return ListenableBuilder(
-      listenable: controller,
-      child: controls,
-      builder: (context, controls) {
-        final seat = controller.focused;
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            controls!,
-            if (seat != null) ...[
-              PositionedDirectional(
-                start: 0,
-                child: _button(
-                  'Chi tiết ${seat.id}',
-                  Icons.info_outline_rounded,
-                  () => showSeatDetails(context, controller, seat),
+        child: CustomPaint(
+          painter: _MapToolbarFinish(
+            edge: colors.outline.withValues(alpha: .45),
+            glint: colors.primary,
+            night: night,
+            radius: radius,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Icon(Icons.touch_app_outlined, size: 16, color: colors.primary),
+                Flexible(
+                  child: Text(
+                    large ? 'Chạm A–D' : 'Chạm A–D để chọn khán đài',
+                    semanticsLabel: 'Chạm A–D để chọn khán đài',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.2,
+                      color: colors.onSurface,
+                    ),
+                  ),
                 ),
-              ),
-              PositionedDirectional(
-                end: 0,
-                child: _button(
-                  'Xem góc nhìn từ ghế',
-                  Icons.visibility_outlined,
-                  () =>
-                      showSeatDetails(context, controller, seat, preview: true),
-                ),
-              ),
-            ],
-          ],
-        );
-      },
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
+}
+
+class _MapToolbar extends StatelessWidget {
+  const _MapToolbar({required this.canvas, required this.roomy});
+
+  final GlobalKey<StadiumCanvasState> canvas;
+  final bool roomy;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final night = colors.brightness == Brightness.dark;
+    final divide = colors.outline.withValues(alpha: night ? .54 : .32);
+    const radius = BorderRadius.all(Radius.circular(20));
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomCenter,
+            colors: night
+                ? const [
+                    Color(0xFF254136),
+                    Color(0xFF183429),
+                    Color(0xFF0B261E),
+                  ]
+                : [colors.surfaceContainerHighest, colors.surface],
+          ),
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: colors.shadow.withValues(alpha: night ? .21 : .08),
+              blurRadius: 15,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: CustomPaint(
+          painter: _MapToolbarFinish(
+            edge: divide,
+            glint: night ? const Color(0xFFFFD899) : colors.primary,
+            night: night,
+            radius: radius,
+          ),
+          child: LayoutBuilder(
+            builder: (context, space) {
+              final textScale = MediaQuery.textScalerOf(context).scale(11) / 11;
+              final sideBySide = space.maxWidth >= 134 + 140 * textScale;
+              final controls = Material(
+                type: MaterialType.transparency,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      top: 4,
+                      bottom: 4,
+                      child: Ink(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: night
+                                ? const [
+                                    Color(0xFF325440),
+                                    Color(0xFF214433),
+                                    Color(0xFF103025),
+                                  ]
+                                : [
+                                    colors.surface,
+                                    colors.surfaceContainerHighest,
+                                  ],
+                          ),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: Color.lerp(divide, colors.primary, .24)!,
+                            width: .8,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _button(
+                          'Thu nhỏ',
+                          Icons.remove_rounded,
+                          () => canvas.currentState?.zoom(1 / 1.45),
+                        ),
+                        _separator(divide, 14),
+                        _button(
+                          'Phóng to',
+                          Icons.add_rounded,
+                          () => canvas.currentState?.zoom(1.45),
+                        ),
+                        _separator(divide, 14),
+                        _button(
+                          'Đặt lại góc nhìn',
+                          Icons.fit_screen_outlined,
+                          () => canvas.currentState?.reset(),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+              if (!sideBySide) {
+                return Column(
+                  spacing: 2,
+                  children: [const StadiumLegend(), controls],
+                );
+              }
+              final inset = roomy ? 11.0 : 6.0;
+              return Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: inset,
+                  vertical: roomy ? 9 : 1,
+                ),
+                child: Row(
+                  spacing: inset,
+                  children: [
+                    const Expanded(child: StadiumLegend()),
+                    _separator(divide, 29),
+                    controls,
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _separator(Color color, double height) => SizedBox(
+    width: 1,
+    height: height,
+    child: ColoredBox(color: color),
+  );
 
   Widget _button(String label, IconData icon, VoidCallback action) =>
       IconButton(
         tooltip: label,
         onPressed: action,
-        icon: Icon(icon, size: 20),
+        icon: Icon(icon, size: 19),
         style: IconButton.styleFrom(
-          fixedSize: const Size(46, 44),
+          fixedSize: const Size.square(44),
           padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
       );
+}
+
+class _MapToolbarFinish extends CustomPainter {
+  const _MapToolbarFinish({
+    required this.edge,
+    required this.glint,
+    required this.night,
+    required this.radius,
+  });
+
+  final Color edge;
+  final Color glint;
+  final bool night;
+  final BorderRadius radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final bounds = (Offset.zero & size).deflate(.5);
+    final outline = radius.toRRect(bounds);
+    final light = Offset(size.width * .48, bounds.top);
+    final reflection = Paint()
+      ..shader = ui.Gradient.radial(light, size.width * .46, [
+        glint.withValues(alpha: night ? .18 : .09),
+        glint.withValues(alpha: 0),
+      ]);
+    canvas.drawRRect(outline, reflection);
+    canvas.drawRRect(
+      outline,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .85
+        ..color = edge,
+    );
+    canvas.drawRRect(
+      outline,
+      reflection
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = ui.Gradient.radial(light, size.width * .26, [
+          glint.withValues(alpha: night ? .75 : .27),
+          glint.withValues(alpha: 0),
+        ]),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MapToolbarFinish oldDelegate) =>
+      oldDelegate.edge != edge ||
+      oldDelegate.glint != glint ||
+      oldDelegate.night != night ||
+      oldDelegate.radius != radius;
 }

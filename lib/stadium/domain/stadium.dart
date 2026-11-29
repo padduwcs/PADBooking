@@ -42,6 +42,9 @@ enum SeatStatus {
 }
 
 final class StadiumSection {
+  static const rowLabels = 'ABCDE';
+  static const positionsPerRow = 6;
+
   const StadiumSection({
     required this.id,
     required this.type,

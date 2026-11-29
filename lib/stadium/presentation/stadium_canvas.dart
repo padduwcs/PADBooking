@@ -7,7 +7,6 @@ import '../domain/stadium.dart';
 import '../domain/stadium_geometry.dart';
 import '../rendering/seat_hit_tester.dart';
 import '../rendering/stadium_painter.dart';
-import '../rendering/stadium_palette.dart';
 import '../state/camera_controller.dart';
 import '../state/stadium_controller.dart';
 
@@ -54,6 +53,8 @@ class StadiumCanvasState extends State<StadiumCanvas>
   Offset? _orbitPivot;
   bool _dragFromCenter = false;
 
+  CameraController get camera => widget.camera;
+
   void _animate() {
     final t = Curves.easeInOutCubic.transform(_motion.value);
     widget.camera.moveTo(_from!.interpolate(_to!, t));
@@ -78,17 +79,15 @@ class StadiumCanvasState extends State<StadiumCanvas>
 
   void focusStand(StadiumStand stand) {
     final controller = widget.controller;
-    final filter = controller.sectionFilter;
+    final sections = controller.viewedSections(stand, null).toSet();
     final seats = controller.stadium.seats.where(
-      (seat) =>
-          seat.section.stand == stand &&
-          (filter == null || seat.section.type == filter),
+      (seat) => sections.contains(seat.section),
     );
     if (seats.isEmpty) return;
     if (controller.focused?.section.stand != stand) controller.focus(null);
     widget.activeStand.value = stand;
     widget.activeSection.value = null;
-    _moveToSeats(seats);
+    _moveToSeats(seats, sections, stand: stand);
   }
 
   void focusSection(StadiumSection section) {
@@ -99,10 +98,15 @@ class StadiumCanvasState extends State<StadiumCanvas>
     widget.activeSection.value = section;
     _moveToSeats(
       widget.controller.stadium.seats.where((seat) => seat.section == section),
+      [section],
     );
   }
 
-  void _moveToSeats(Iterable<Seat> seats) {
+  void _moveToSeats(
+    Iterable<Seat> seats,
+    Iterable<StadiumSection> sections, {
+    StadiumStand? stand,
+  }) {
     final camera = widget.camera;
     if (camera.viewport.isEmpty) return;
     final points = seats.map(
@@ -111,19 +115,37 @@ class StadiumCanvasState extends State<StadiumCanvas>
         radius: Seat.radius + 4,
       ),
     );
-    final rect = points.reduce((bounds, seat) => bounds.expandToInclude(seat));
+    var rect = points.reduce((bounds, seat) => bounds.expandToInclude(seat));
+    for (final section in sections) {
+      for (final row in [0, StadiumSection.rowLabels.length - 1]) {
+        final marker = StadiumGeometry.rowLabelCenter(section, row);
+        rect = rect.expandToInclude(
+          Rect.fromCircle(
+            center: camera.rotate(marker),
+            radius: StadiumGeometry.rowLabelRadius + 3,
+          ),
+        );
+      }
+      rect = rect.expandToInclude(
+        Rect.fromCircle(
+          center: camera.rotate(StadiumGeometry.sectionLabelCenter(section)),
+          radius: StadiumGeometry.sectionLabelRadius + 3,
+        ),
+      );
+    }
+    if (stand != null) {
+      final badge = StadiumGeometry.standLabelBounds(stand).inflate(2);
+      rect = rect.expandToInclude(camera.rotateUpright(badge));
+    }
     final inset = math.min(20.0, camera.viewport.shortestSide * .09);
     final scale = math.min(
       (camera.viewport.width - 2 * inset) / rect.width,
       (camera.viewport.height - 2 * inset) / rect.height,
     );
-    final zoom = scale / (camera.scale / camera.zoom);
+    final fitScale = camera.scale / camera.zoom;
+    final zoom = (scale / fitScale).clamp(1.0, 3.4);
     _moveTo(
-      CameraPose(
-        camera.unrotate(rect.center),
-        zoom.clamp(1.0, 3.4),
-        angle: camera.angle,
-      ),
+      CameraPose(camera.unrotate(rect.center), zoom, angle: camera.angle),
     );
   }
 
@@ -169,11 +191,14 @@ class StadiumCanvasState extends State<StadiumCanvas>
       return;
     }
     for (final stand in StadiumStand.values) {
-      final bounds = StadiumGeometry.standLabelBounds(stand);
+      final bounds = camera.visibleUprightBounds(
+        StadiumGeometry.standLabelBounds(stand),
+      );
+      if (bounds == null) continue;
       final tapArea = Rect.fromCenter(
-        center: camera.toScreen(bounds.center),
-        width: math.max(28, bounds.width * camera.scale),
-        height: math.max(28, bounds.height * camera.scale),
+        center: bounds.center,
+        width: math.max(28, bounds.width),
+        height: math.max(28, bounds.height),
       );
       if (tapArea.contains(point)) {
         focusStand(stand);
@@ -246,6 +271,20 @@ class StadiumCanvasState extends State<StadiumCanvas>
     _previousPointerCount = details.pointerCount;
   }
 
+  String get _mapSemanticsLabel {
+    final stand = widget.activeStand.value;
+    final sections = widget.controller.viewedSections(
+      stand,
+      widget.activeSection.value,
+    );
+    return [
+      'Sơ đồ sân Trống Đồng',
+      if (stand != null) stand.label,
+      for (final section in sections) 'Khu ${section.id}',
+      'Vuốt quanh sân ở toàn cảnh để xoay. Khi phóng gần, kéo để di chuyển hoặc xoay hai ngón.',
+    ].join('. ');
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -268,8 +307,14 @@ class StadiumCanvasState extends State<StadiumCanvas>
           day: day,
         ),
       );
-      return Semantics(
-        label: 'Sơ đồ sân Trống Đồng. Vuốt quanh sân ở toàn cảnh để xoay. Khi phóng gần, kéo để di chuyển hoặc xoay hai ngón.',
+      return ListenableBuilder(
+        listenable: Listenable.merge([
+          widget.controller,
+          widget.activeStand,
+          widget.activeSection,
+        ]),
+        builder: (context, child) =>
+            Semantics(label: _mapSemanticsLabel, child: child),
         child: Listener(
           onPointerDown: (_) => _motion.stop(),
           child: GestureDetector(
@@ -285,31 +330,12 @@ class StadiumCanvasState extends State<StadiumCanvas>
                 widget.activeSection.value = null;
               }
             },
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  radius: .73,
-                  colors: day
-                      ? const [
-                          Color(0xFFF8F1DB),
-                          Color(0xFFEDE7D3),
-                          Color(0xFFE3DDC9),
-                        ]
-                      : const [
-                          Color(0xFF2E4437),
-                          StadiumPalette.arena,
-                          StadiumPalette.arenaEdge,
-                        ],
-                  stops: const [0, .70, 1],
-                ),
-              ),
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: painter,
-                  size: size,
-                  isComplex: true,
-                  willChange: true,
-                ),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: painter,
+                size: size,
+                isComplex: true,
+                willChange: true,
               ),
             ),
           ),

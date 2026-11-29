@@ -24,6 +24,10 @@ abstract final class StadiumPalette {
   static const concourse = Color(0xFFE9DDCA);
 
   static const arena = Color(0xFF111C1A);
+  static const forest = Color(0xFF071C15);
+  static const forestLight = Color(0xFF17372A);
+  static const forestPanel = Color(0xFF102D22);
+  static const giltOutline = Color(0xFF53624B);
   static const arenaEdge = Color(0xFF0C1514);
   static const arenaPanel = Color(0xFF192723);
   static const arenaLine = Color(0xFF384640);

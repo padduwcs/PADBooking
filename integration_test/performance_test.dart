@@ -15,7 +15,7 @@ void main() {
   testWidgets(
     'samples UI and raster timing while zooming or turning the stadium and preview',
     (tester) async {
-      await tester.pumpWidget(const StadiumBookingApp());
+      await tester.pumpWidget(const StadiumBookingApp(showIntro: false));
       await tester.pumpAndSettle();
       final surface = find.byKey(StadiumCanvas.surfaceKey);
       final middle = tester.getCenter(surface);

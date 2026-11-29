@@ -47,6 +47,18 @@ void main() {
     expect((camera.toScreen(anchor) - current).distance, lessThan(1e-8));
   });
 
+  test('keeps upright badges whole at the edge of a rotated viewport', () {
+    camera.rotateBy(.6);
+    Rect badgeAt(Offset center) =>
+        Rect.fromCenter(center: camera.toWorld(center), width: 62, height: 38);
+
+    const center = Offset(52, 46);
+    final badge = camera.visibleUprightBounds(badgeAt(center))!;
+    expect((badge.center - center).distance, lessThan(1e-8));
+    expect(badge.width, closeTo(62 * camera.scale, 1e-8));
+    expect(camera.visibleUprightBounds(badgeAt(const Offset(6, 46))), isNull);
+  });
+
   test('zoom limits and pan bounds hold for both viewport orientations', () {
     for (final viewport in [const Size(408, 512), const Size(720, 265)]) {
       camera.resize(viewport);
@@ -167,10 +179,7 @@ void main() {
         expect(geometry.at(StadiumGeometry.standLabelCenter(stand)), isNull);
       }
       for (final section in stadium.sections) {
-        expect(
-          geometry.at(StadiumGeometry.sectionLabelCenter(section)),
-          section,
-        );
+        expect(geometry.at(StadiumGeometry.sectionCenter(section)), section);
         for (final seat in stadium.seats.where(
           (seat) => seat.section == section,
         )) {

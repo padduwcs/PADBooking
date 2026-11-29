@@ -14,6 +14,8 @@ abstract final class StadiumGeometry {
   static const tierGapStart = .455;
   static const tierGapEnd = .545;
   static const halfStandAngle = math.pi / 4 - .027;
+  static const rowLabelRadius = 6.0;
+  static const sectionLabelRadius = 9.5;
   static final cameraFootprint = [
     for (var i = 0; i < 64; i++) ringPoint(i * math.pi / 32, roofEdge),
   ];
@@ -58,27 +60,50 @@ abstract final class StadiumGeometry {
     return tier == StadiumTier.lower ? 4 + fraction * 24 : 39 + fraction * 28;
   }
 
-  static Offset seatCenter(StadiumSection section, int row, int column) {
-    final stagger = row.isEven ? -.035 : .035;
-    return ringPoint(
-      angleOf(section.stand) + (column - 2) * .247 + stagger,
-      rowDepth(section.tier, row),
-    );
+  static List<Offset> rowSeats(StadiumSection section, int row) {
+    const count = StadiumSection.positionsPerRow;
+    final curve = _sectionArc(section, rowDepth(section.tier, row));
+    // Give shorter rows enough room for their labels while keeping the
+    // longer rows spread across their section.
+    final edgeMargin = curve.length * .077;
+    final stagger = row.isEven ? -4.7 : 4.7;
+    final first = math.max(24.5, edgeMargin) + stagger;
+    final last = curve.length - math.max(30.25, edgeMargin) + stagger;
+    return [
+      for (var column = 0; column < count; column++)
+        curve
+            .getTangentForOffset(first + (last - first) * column / (count - 1))!
+            .position,
+    ];
   }
 
-  static Offset rowLabelCenter(StadiumSection section, int row) =>
-      ringPoint(angleOf(section.stand) - .632, rowDepth(section.tier, row));
+  static Offset rowLabelCenter(StadiumSection section, int row) => _sectionArc(
+    section,
+    rowDepth(section.tier, row),
+  ).getTangentForOffset(7)!.position;
 
   static Offset sectionLabelCenter(StadiumSection section) {
+    final depth = (rowDepth(section.tier, 2) + rowDepth(section.tier, 3)) / 2;
+    final curve = _sectionArc(section, depth);
+    return curve.getTangentForOffset(curve.length - 9.5)!.position;
+  }
+
+  static PathMetric _sectionArc(StadiumSection section, double depth) => arc(
+    angleOf(section.stand) - halfStandAngle,
+    halfStandAngle * 2,
+    depth,
+  ).computeMetrics().single;
+
+  static Offset sectionCenter(StadiumSection section) {
     final (inner, outer) = tierBounds(section.tier);
-    return ringPoint(angleOf(section.stand) + .656, (inner + outer) / 2);
+    return ringPoint(angleOf(section.stand), (inner + outer) / 2);
   }
 
   static Offset standLabelCenter(StadiumStand stand) =>
-      ringPoint(angleOf(stand), 1.113);
+      ringPoint(angleOf(stand), roofEdge - .01);
 
   static Rect standLabelBounds(StadiumStand stand) =>
-      Rect.fromCenter(center: standLabelCenter(stand), width: 54, height: 40);
+      Rect.fromCenter(center: standLabelCenter(stand), width: 62, height: 38);
 
   static Path ring(double depth) => arc(0, 2 * math.pi, depth)..close();
 

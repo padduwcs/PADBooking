@@ -3,18 +3,39 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+class StadiumIntroCamera extends ChangeNotifier {
+  double _turn = -.659274553571426;
+  double _tilt = 1.0048381696428605;
+
+  double get turn => _turn;
+  double get tilt => _tilt;
+
+  void drag(Offset delta) {
+    final turn = _turn - delta.dx * .011;
+    final tilt = (_tilt - delta.dy * .005).clamp(.22, 1.26);
+    if (turn == _turn && tilt == _tilt) return;
+    _turn = math.atan2(math.sin(turn), math.cos(turn));
+    _tilt = tilt;
+    notifyListeners();
+  }
+}
+
 class CameraController extends ChangeNotifier {
-  CameraController(this.bounds, {Iterable<Offset>? footprint})
-    : _footprint = List.unmodifiable(
-        footprint ??
-            [
-              bounds.topLeft,
-              bounds.topRight,
-              bounds.bottomRight,
-              bounds.bottomLeft,
-            ],
-      ),
-      _turnedBounds = bounds {
+  CameraController(
+    this.bounds, {
+    Iterable<Offset>? footprint,
+    Iterable<Rect> uprightBounds = const [],
+  }) : _footprint = List.unmodifiable(
+         footprint ??
+             [
+               bounds.topLeft,
+               bounds.topRight,
+               bounds.bottomRight,
+               bounds.bottomLeft,
+             ],
+       ),
+       _uprightBounds = List.unmodifiable(uprightBounds),
+       _turnedBounds = bounds {
     _updateTurnedBounds();
   }
 
@@ -24,6 +45,7 @@ class CameraController extends ChangeNotifier {
 
   final Rect bounds;
   final List<Offset> _footprint;
+  final List<Rect> _uprightBounds;
   Size _viewport = Size.zero;
   double _fitScale = 1;
   double _scale = 1;
@@ -54,8 +76,23 @@ class CameraController extends ChangeNotifier {
     point.dy * _cos - point.dx * _sin,
   );
 
+  Rect rotateUpright(Rect rect) =>
+      rect.shift(rotate(rect.center) - rect.center);
+
   Offset toScreen(Offset world) => rotate(world) * _scale + _offset;
   Offset toWorld(Offset screen) => unrotate((screen - _offset) / _scale);
+
+  Rect? visibleUprightBounds(Rect world) {
+    final screen = Rect.fromCenter(
+      center: toScreen(world.center),
+      width: world.width * scale,
+      height: world.height * scale,
+    );
+    final frame = (Offset.zero & viewport).deflate(1);
+    return frame.contains(screen.topLeft) && frame.contains(screen.bottomRight)
+        ? screen
+        : null;
+  }
 
   Rect get visibleWorld {
     final screen = Offset.zero & _viewport;
@@ -133,6 +170,13 @@ class CameraController extends ChangeNotifier {
       top = math.min(top, turned.dy);
       right = math.max(right, turned.dx);
       bottom = math.max(bottom, turned.dy);
+    }
+    for (final badge in _uprightBounds) {
+      final turned = rotateUpright(badge);
+      left = math.min(left, turned.left);
+      top = math.min(top, turned.top);
+      right = math.max(right, turned.right);
+      bottom = math.max(bottom, turned.bottom);
     }
     _turnedBounds = Rect.fromLTRB(left, top, right, bottom);
   }

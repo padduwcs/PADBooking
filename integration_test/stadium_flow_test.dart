@@ -70,7 +70,10 @@ void main() {
     addTearDown(() => SystemChrome.setPreferredOrientations([]));
     await tester.pumpWidget(const StadiumBookingApp());
     await _orient(tester, DeviceOrientation.portraitUp);
-    await _chapter('overview', 11);
+    await _chapter('intro', 5);
+    await tester.tap(find.text('Chọn chỗ ngồi'));
+    await tester.pumpAndSettle();
+    await _chapter('overview', 5);
     final map = _map(tester);
     final controller = map.controller;
     final camera = map.camera;
@@ -172,6 +175,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.sectionFilter, isNull);
     expect(controller.statusFilter, isNull);
+    await _chapter('filter-options', 3);
     await tester.tap(find.byKey(StadiumFilters.applyKey));
     await tester.pumpAndSettle();
     expect(controller.sectionFilter, SectionType.standing);

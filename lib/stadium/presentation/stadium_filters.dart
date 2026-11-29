@@ -41,130 +41,96 @@ class StadiumFilters extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final night = colors.brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: LayoutBuilder(
-        builder: (context, space) {
-          final compact = space.maxWidth < 330;
-          final large = MediaQuery.textScalerOf(context).scale(11) >= 17;
-          Widget action({
-            required Key key,
-            required IconData icon,
-            required String label,
-            required VoidCallback onPressed,
-            bool active = false,
-            int flex = 1,
-          }) => Expanded(
-            flex: flex,
-            child: Tooltip(
-              message: label,
-              child: TextButton(
-                key: key,
-                onPressed: onPressed,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 3,
-                    vertical: 4,
-                  ),
-                  minimumSize: const Size(0, 48),
-                  foregroundColor: active ? colors.primary : colors.onSurface,
-                ),
-                child: _ToolLabel(
-                  icon: icon,
-                  label: label,
-                  compact: compact,
-                  iconsOnly: compact && large,
-                ),
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _action(
+            key: const Key('pick-section'),
+            icon: Icons.stadium_outlined,
+            label: 'Khán đài',
+            colors: colors,
+            onPressed: onPickSection,
+          ),
+          _action(
+            key: const Key('find-adjacent'),
+            icon: Icons.event_seat_outlined,
+            label: 'Tìm ghế liền nhau',
+            colors: colors,
+            onPressed: onFindSeats,
+          ),
+          _action(
+            key: filterKey,
+            icon: Icons.tune_rounded,
+            label: controller.hasFilter ? 'Đang lọc' : 'Lọc',
+            colors: colors,
+            active: controller.hasFilter,
+            onPressed: () => _openFilters(context),
+          ),
+          _action(
+            icon: night ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+            label: night ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối',
+            colors: colors,
+            onPressed: onToggleAppearance,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _action({
+    Key? key,
+    required IconData icon,
+    required String label,
+    required ColorScheme colors,
+    required VoidCallback onPressed,
+    bool active = false,
+  }) => IconButton(
+    key: key,
+    tooltip: label,
+    onPressed: onPressed,
+    style: IconButton.styleFrom(
+      fixedSize: const Size.square(44),
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      foregroundColor: active
+          ? colors.onPrimaryContainer
+          : colors.onSurfaceVariant,
+      backgroundColor: active ? colors.primaryContainer : null,
+    ),
+    icon: Ink(
+      width: 35,
+      height: 35,
+      decoration: BoxDecoration(
+        gradient: active
+            ? null
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: colors.brightness == Brightness.dark
+                    ? const [
+                        Color(0xFF2E4B3B),
+                        Color(0xFF163629),
+                        Color(0xFF10291F),
+                      ]
+                    : [colors.surface, colors.surfaceContainerHighest],
               ),
-            ),
-          );
-
-          return ListenableBuilder(
-            listenable: controller,
-            builder: (context, _) => Row(
-              children: [
-                action(
-                  key: const Key('pick-section'),
-                  icon: Icons.stadium_outlined,
-                  label: 'Khán đài',
-                  onPressed: onPickSection,
-                ),
-                action(
-                  key: const Key('find-adjacent'),
-                  icon: Icons.event_seat_outlined,
-                  label: compact ? 'Tìm ghế' : 'Tìm ghế liền nhau',
-                  onPressed: onFindSeats,
-                  flex: compact ? 1 : 2,
-                ),
-                action(
-                  key: filterKey,
-                  icon: Icons.tune_rounded,
-                  label: controller.hasFilter ? 'Đang lọc' : 'Lọc',
-                  active: controller.hasFilter,
-                  onPressed: () => _openFilters(context),
-                ),
-                IconButton(
-                  tooltip: night
-                      ? 'Chuyển sang chế độ sáng'
-                      : 'Chuyển sang chế độ tối',
-                  onPressed: onToggleAppearance,
-                  icon: Icon(
-                    night
-                        ? Icons.light_mode_outlined
-                        : Icons.dark_mode_outlined,
-                    size: 19,
-                  ),
-                  color: colors.onSurfaceVariant,
-                ),
-              ],
-            ),
-          );
-        },
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: active
+              ? colors.primary
+              : Color.lerp(
+                  colors.outlineVariant,
+                  colors.primary,
+                  colors.brightness == Brightness.dark ? .28 : .08,
+                )!,
+          width: .8,
+        ),
       ),
-    );
-  }
-}
-
-class _ToolLabel extends StatelessWidget {
-  const _ToolLabel({
-    required this.icon,
-    required this.label,
-    required this.compact,
-    required this.iconsOnly,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool compact;
-  final bool iconsOnly;
-
-  @override
-  Widget build(BuildContext context) {
-    final glyph = Icon(icon, size: 17);
-    if (iconsOnly) return glyph;
-    final caption = Text(
-      label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: compact ? 10 : 11,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-    return compact
-        ? Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [glyph, const SizedBox(height: 2), caption],
-          )
-        : Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              glyph,
-              const SizedBox(width: 5),
-              Flexible(child: caption),
-            ],
-          );
-  }
+      child: Icon(icon, size: 19),
+    ),
+  );
 }
 
 class _FilterSheet extends StatefulWidget {
@@ -309,51 +275,101 @@ class StadiumLegend extends StatelessWidget {
   const StadiumLegend({super.key});
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-    child: LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minWidth: constraints.maxWidth),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 12,
-            children: [
-              for (final status in SeatStatus.values)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SeatStatusMark(status: status),
-                    const SizedBox(width: 4),
-                    Text(
-                      status.label,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        height: 1.2,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final day = colors.brightness == Brightness.light;
+    final labelStyle = TextStyle(
+      fontSize: 11,
+      height: 1.2,
+      color: colors.onSurface,
+    );
+    Widget entry(SeatStatus status) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          SeatStatusMark(status: status, size: 12),
+          Text(status.label, style: labelStyle),
+        ],
+      ),
+    );
+    Widget group(SeatStatus top, SeatStatus bottom) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [entry(top), entry(bottom)],
+    );
+
+    return Center(
+      heightFactor: 1,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                group(SeatStatus.available, SeatStatus.booked),
+                SizedBox(
+                  width: 1,
+                  height: 28,
+                  child: ColoredBox(
+                    color: colors.outline.withValues(alpha: .44),
+                  ),
                 ),
-            ],
-          ),
+                group(SeatStatus.selected, SeatStatus.locked),
+              ],
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                for (final type in SectionType.values)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: day
+                              ? StadiumPalette.zone(type)
+                              : StadiumPalette.deck(type),
+                          borderRadius: BorderRadius.circular(2),
+                          border: Border.all(
+                            color: day
+                                ? StadiumPalette.zoneInk(type)
+                                : StadiumPalette.deckLight(type),
+                            width: .8,
+                          ),
+                        ),
+                      ),
+                      Text(type.label, style: labelStyle),
+                    ],
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class SeatStatusMark extends StatelessWidget {
-  const SeatStatusMark({super.key, required this.status});
+  const SeatStatusMark({super.key, required this.status, this.size = 11});
 
   final SeatStatus status;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 11,
-    height: 11,
+    width: size,
+    height: size,
     alignment: Alignment.center,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
@@ -363,17 +379,17 @@ class SeatStatusMark extends StatelessWidget {
           : null,
     ),
     child: switch (status) {
-      SeatStatus.locked => const Icon(
+      SeatStatus.locked => Icon(
         Icons.close,
-        size: 8,
+        size: size - 3,
         color: StadiumPalette.onDark,
       ),
-      SeatStatus.selected => const DecoratedBox(
-        decoration: BoxDecoration(
+      SeatStatus.selected => DecoratedBox(
+        decoration: const BoxDecoration(
           shape: BoxShape.circle,
           color: StadiumPalette.arenaEdge,
         ),
-        child: SizedBox.square(dimension: 3.5),
+        child: SizedBox.square(dimension: size * .32),
       ),
       _ => null,
     },

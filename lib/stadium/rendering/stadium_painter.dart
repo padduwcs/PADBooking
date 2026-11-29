@@ -8,6 +8,7 @@ import '../domain/stadium.dart';
 import '../domain/stadium_geometry.dart';
 import '../state/camera_controller.dart';
 import '../state/stadium_controller.dart';
+import 'stadium_halo.dart';
 import 'stadium_palette.dart';
 
 class StadiumPainter extends CustomPainter {
@@ -28,22 +29,34 @@ class StadiumPainter extends CustomPainter {
            signal,
          ]),
        ) {
-    _prepareRows();
     _structure = _record(_drawStructure);
-    _rows = _record(_drawRows);
-    for (var number = 1; number <= 5; number++) {
-      final label = '0$number';
+    _rowText = [
+      for (final row in StadiumSection.rowLabels.split(''))
+        _text(
+          row,
+          9.4,
+          day ? StadiumPalette.ink : StadiumPalette.onDark,
+          shadow: true,
+        ),
+    ];
+    for (final label
+        in controller.stadium.seats.map((seat) => seat.label).toSet()) {
       _numbers[label] = _text(label, 7.2, StadiumPalette.arenaEdge);
     }
     for (final stand in StadiumStand.values) {
-      _standLabels[stand] = _text(stand.code, 21, StadiumPalette.onDark);
+      _standLabels[stand] = _text(
+        '${stand.code} ›',
+        23,
+        day ? StadiumPalette.ink : StadiumPalette.onDark,
+      );
+      _activeStandLabels[stand] = _text(
+        '${stand.code} ›',
+        23,
+        day ? StadiumPalette.onDark : StadiumPalette.dark,
+      );
       _standBadges[stand] = RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: StadiumGeometry.standLabelCenter(stand),
-          width: 40,
-          height: 33,
-        ),
-        const Radius.circular(5),
+        StadiumGeometry.standLabelBounds(stand),
+        const Radius.circular(19),
       );
     }
   }
@@ -63,11 +76,33 @@ class StadiumPainter extends CustomPainter {
     ..strokeJoin = StrokeJoin.round;
   final _numbers = <String, TextPainter>{};
   final _standLabels = <StadiumStand, TextPainter>{};
+  final _activeStandLabels = <StadiumStand, TextPainter>{};
   final _standBadges = <StadiumStand, RRect>{};
-  final _rowLabels = <(TextPainter, Offset)>[];
-  final _rowText = <TextPainter>[];
+  late final List<TextPainter> _rowText;
+  late final _sectionLabels = {
+    for (final section in controller.stadium.sections)
+      section: (
+        rows: [
+          for (var row = 0; row < StadiumSection.rowLabels.length; row++)
+            StadiumGeometry.rowLabelCenter(section, row),
+        ],
+        center: StadiumGeometry.sectionLabelCenter(section),
+        code: _text(
+          section.id,
+          10.7,
+          day
+              ? _sectionInk(section.type)
+              : Color.lerp(
+                  _sectionInk(section.type),
+                  StadiumPalette.onDark,
+                  .42,
+                )!,
+          shadow: true,
+        ),
+      ),
+  };
   late final ui.Picture _structure;
-  late final ui.Picture _rows;
+  late final _halo = StadiumHalo.record(day: day);
   late final Rect _textureBounds = controller.stadium.bounds.inflate(52);
   static const _textureSide = 1200;
   static const _textureSource = Rect.fromLTWH(
@@ -100,7 +135,6 @@ class StadiumPainter extends CustomPainter {
   }
 
   void _drawStructure(Canvas canvas) {
-    _drawSurroundings(canvas);
     _drawRoof(canvas);
     canvas.drawPath(
       StadiumGeometry.ring(0),
@@ -114,7 +148,7 @@ class StadiumPainter extends CustomPainter {
       final zone = day
           ? StadiumPalette.zone(section.type)
           : StadiumPalette.deck(section.type);
-      final center = StadiumGeometry.sectionLabelCenter(section);
+      final center = StadiumGeometry.sectionCenter(section);
       canvas.drawPath(
         entry.value,
         _fill
@@ -153,26 +187,21 @@ class StadiumPainter extends CustomPainter {
   }
 
   void _drawSurroundings(Canvas canvas) {
-    final mark = day ? StadiumPalette.bronze : StadiumPalette.light;
-    for (final (depth, alpha) in [(1.35, .13), (1.42, .06)]) {
-      canvas.drawPath(
-        StadiumGeometry.ring(depth),
-        _fill..color = mark.withValues(alpha: alpha * .32),
+    final opacity = (1 - (camera.zoom - 1.08) / .25).clamp(0.0, 1.0);
+    if (opacity == 0) return;
+    final center = camera.toScreen(StadiumGeometry.middle);
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(.96 * camera.scale);
+    if (opacity < 1) {
+      canvas.saveLayer(
+        Rect.fromCircle(center: Offset.zero, radius: 484),
+        Paint()..color = Colors.white.withValues(alpha: opacity),
       );
     }
-    _stroke
-      ..color = mark.withValues(alpha: .20)
-      ..strokeWidth = 1;
-    canvas.drawPath(StadiumGeometry.ring(1.31), _stroke);
-    for (var index = 0; index < 48; index++) {
-      final angle = index * math.pi / 24;
-      final major = index % 6 == 0;
-      canvas.drawLine(
-        StadiumGeometry.ringPoint(angle, 1.31),
-        StadiumGeometry.ringPoint(angle, major ? 1.36 : 1.33),
-        _stroke,
-      );
-    }
+    canvas.drawPicture(_halo);
+    if (opacity < 1) canvas.restore();
+    canvas.restore();
   }
 
   void _drawRoof(Canvas canvas) {
@@ -199,10 +228,10 @@ class StadiumPainter extends CustomPainter {
                   Color(0xFFE8BC79),
                 ]
               : const [
-                  Color(0xFFF0C187),
-                  Color(0xFFC78249),
-                  Color(0xFF785036),
-                  Color(0xFFB97D4D),
+                  Color(0xFFFFD792),
+                  Color(0xFFDC9D56),
+                  Color(0xFF936039),
+                  Color(0xFFD29D5E),
                 ],
           const [0, .36, .71, 1],
         ),
@@ -212,9 +241,18 @@ class StadiumPainter extends CustomPainter {
       perimeter,
       _stroke
         ..color = StadiumPalette.light
-        ..strokeWidth = 1.45,
+        ..strokeWidth = 1.65
+        ..shader = day
+            ? null
+            : ui.Gradient.linear(
+                const Offset(360, 0),
+                const Offset(360, 720),
+                const [Color(0xFFFFEABE), Color(0xFFC38E4C), Color(0xFFF7B95D)],
+                const [0, .53, 1],
+              ),
     );
     _stroke
+      ..shader = null
       ..color = const Color(0xFFEDD2A3).withValues(alpha: .53)
       ..strokeWidth = 1.6;
     for (final depth in [1.055, 1.181]) {
@@ -348,32 +386,30 @@ class StadiumPainter extends CustomPainter {
   Color _sectionInk(SectionType type) =>
       day ? StadiumPalette.zoneInk(type) : StadiumPalette.deckLight(type);
 
-  void _prepareRows() {
-    for (var row = 0; row < 5; row++) {
-      final text = _text(
-        'ABCDE'[row],
-        9,
-        day ? StadiumPalette.ink : StadiumPalette.onDark,
-      );
-      _rowText.add(text);
-      for (final section in controller.stadium.sections) {
-        _rowLabels.add((text, StadiumGeometry.rowLabelCenter(section, row)));
+  void _drawSectionLabels(
+    Canvas canvas,
+    Rect visible,
+    Iterable<StadiumSection> sections,
+  ) {
+    for (final section in sections) {
+      final labels = _sectionLabels[section]!;
+      for (final (row, center) in labels.rows.indexed) {
+        if (visible.contains(center)) {
+          _uprightText(canvas, _rowText[row], center);
+        }
+      }
+      if (visible.contains(labels.center)) {
+        _uprightText(canvas, labels.code, labels.center);
       }
     }
-    for (final section in controller.stadium.sections) {
-      final label = _text(section.id, 12, _sectionInk(section.type));
-      _rowText.add(label);
-      _rowLabels.add((label, StadiumGeometry.sectionLabelCenter(section)));
-    }
   }
 
-  void _drawRows(Canvas canvas) {
-    for (final (text, center) in _rowLabels) {
-      _centerText(canvas, text, center);
-    }
-  }
-
-  TextPainter _text(String label, double size, Color color) => TextPainter(
+  TextPainter _text(
+    String label,
+    double size,
+    Color color, {
+    bool shadow = false,
+  }) => TextPainter(
     text: TextSpan(
       text: label,
       style: TextStyle(
@@ -381,6 +417,15 @@ class StadiumPainter extends CustomPainter {
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w700,
+        shadows: shadow && !day
+            ? const [
+                Shadow(
+                  color: Color(0xD916130E),
+                  offset: Offset(0, .55),
+                  blurRadius: 1.5,
+                ),
+              ]
+            : null,
       ),
     ),
     textDirection: TextDirection.ltr,
@@ -413,6 +458,8 @@ class StadiumPainter extends CustomPainter {
     final visible = camera.visibleWorld.inflate(Seat.radius + 3);
     canvas.save();
     canvas.clipRect(Offset.zero & size);
+    // The light stays upright and outside the square texture of the structure.
+    _drawSurroundings(canvas);
     canvas.translate(camera.offset.dx, camera.offset.dy);
     canvas.scale(camera.scale);
     canvas.rotate(camera.angle);
@@ -428,34 +475,22 @@ class StadiumPainter extends CustomPainter {
     }
 
     final stand = activeStand.value;
-    final section = activeSection.value;
-    if (stand != null) {
-      final filter = controller.sectionFilter;
-      for (final entry in geometry.shapes.entries) {
-        if (entry.key.stand != stand ||
-            (section != null
-                ? entry.key != section
-                : (filter != null && entry.key.type != filter))) {
-          continue;
-        }
-        final glow = _sectionInk(entry.key.type);
-        canvas.drawPath(
-          entry.value,
-          _fill..color = glow.withValues(alpha: .16),
-        );
-        canvas.drawPath(
-          entry.value,
-          _stroke
-            ..color = glow
-            ..strokeWidth = 2.35,
-        );
-      }
+    final sections = controller.viewedSections(stand, activeSection.value);
+    for (final section in sections) {
+      final shape = geometry.shapes[section]!;
+      final glow = _sectionInk(section.type);
+      canvas.drawPath(shape, _fill..color = glow.withValues(alpha: .13));
+      canvas.drawPath(
+        shape,
+        _stroke
+          ..color = glow
+          ..strokeWidth = 2,
+      );
     }
-    final visibleLabels = visible.inflate(24);
     for (final entry in _standBadges.entries) {
       final isActive = entry.key == stand;
       final bounds = entry.value;
-      if (!visibleLabels.contains(bounds.center)) continue;
+      if (camera.visibleUprightBounds(bounds.outerRect) == null) continue;
       if (camera.angle != 0) _keepUpright(canvas, bounds.center);
       canvas.drawRRect(
         bounds.shift(const Offset(0, 2)),
@@ -464,26 +499,23 @@ class StadiumPainter extends CustomPainter {
       canvas.drawRRect(
         bounds,
         _fill
-          ..color = isActive ? StadiumPalette.accent : StadiumPalette.arenaEdge,
+          ..color = isActive
+              ? (day ? StadiumPalette.accent : StadiumPalette.light)
+              : (day ? StadiumPalette.paper : StadiumPalette.arenaEdge),
       );
       canvas.drawRRect(
         bounds,
         _stroke
-          ..color = StadiumPalette.light.withValues(alpha: isActive ? 1 : .73)
+          ..color = day ? StadiumPalette.accent : StadiumPalette.light
           ..strokeWidth = 1.8,
       );
-      _centerText(canvas, _standLabels[entry.key]!, bounds.center);
+      final labels = isActive ? _activeStandLabels : _standLabels;
+      _centerText(canvas, labels[entry.key]!, bounds.center);
       if (camera.angle != 0) canvas.restore();
     }
     final showNumbers = camera.scale >= 1.02;
-    if (showNumbers) {
-      if (camera.angle == 0) {
-        canvas.drawPicture(_rows);
-      } else {
-        for (final (text, center) in _rowLabels) {
-          if (visible.contains(center)) _uprightText(canvas, text, center);
-        }
-      }
+    if (camera.scale >= .82) {
+      _drawSectionLabels(canvas, visible, sections);
     }
 
     for (final seat in controller.stadium.seats) {
@@ -556,12 +588,14 @@ class StadiumPainter extends CustomPainter {
 
   void dispose() {
     _overviewTexture?.dispose();
+    _halo.dispose();
     _structure.dispose();
-    _rows.dispose();
     for (final text in [
       ..._numbers.values,
       ..._standLabels.values,
+      ..._activeStandLabels.values,
       ..._rowText,
+      for (final labels in _sectionLabels.values) labels.code,
     ]) {
       text.dispose();
     }

@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stadium_booking/main.dart';
@@ -9,6 +11,9 @@ import 'package:stadium_booking/stadium/presentation/booking_sheet.dart';
 import 'package:stadium_booking/stadium/presentation/brand_header.dart';
 import 'package:stadium_booking/stadium/presentation/stadium_canvas.dart';
 import 'package:stadium_booking/stadium/presentation/stadium_filters.dart';
+import 'package:stadium_booking/stadium/presentation/stadium_intro.dart';
+import 'package:stadium_booking/stadium/presentation/stadium_screen.dart';
+import 'package:stadium_booking/stadium/rendering/stadium_intro_painter.dart';
 
 final surface = find.byKey(StadiumCanvas.surfaceKey);
 final toggle = find.byKey(BookingSheet.toggleKey);
@@ -21,12 +26,13 @@ Finder remove(String id) => find.byKey(ValueKey('remove-$id'));
 Future<void> launch(
   WidgetTester tester, [
   Size size = const Size(390, 820),
+  Widget app = const StadiumBookingApp(showIntro: false),
 ]) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(const StadiumBookingApp());
+  await tester.pumpWidget(app);
   await tester.pumpAndSettle();
 }
 
@@ -57,59 +63,283 @@ Future<void> selectFilters(
 }
 
 void main() {
-  testWidgets(
-    'brand uses its original colors and the appearance switch lines up with the tools',
-    (tester) async {
-      await launch(tester);
-      final lockup = find.byKey(BrandHeader.lockupKey);
-      final toggleAppearance = find.byTooltip('Chuyển sang chế độ sáng');
-      expect(tester.getCenter(lockup).dx, closeTo(195, .1));
-      expect(toggleAppearance, findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(StadiumFilters),
-          matching: toggleAppearance,
-        ),
-        findsOneWidget,
-      );
-      expect(
-        tester.getTopLeft(toggleAppearance).dy,
-        greaterThan(tester.getBottomLeft(lockup).dy),
-      );
-      expect(
-        tester.getBottomRight(toggleAppearance).dy,
-        lessThan(tester.getTopLeft(surface).dy),
-      );
-      expect(
-        tester.getCenter(toggleAppearance).dy,
-        closeTo(tester.getCenter(find.byKey(StadiumFilters.filterKey)).dy, 1),
-      );
-      expect(find.text('Sân vận động Trống Đồng'), findsOneWidget);
-      expect(
-        find.text('Position Allocation & Digital Booking'),
-        findsOneWidget,
-      );
+  testWidgets('brand and map tools share one header in both themes', (
+    tester,
+  ) async {
+    await launch(tester);
+    final lockup = find.byKey(BrandHeader.lockupKey);
+    final toggleAppearance = find.byTooltip('Chuyển sang chế độ sáng');
+    expect(toggleAppearance, findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(StadiumFilters),
+        matching: toggleAppearance,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getCenter(toggleAppearance).dy,
+      closeTo(tester.getCenter(lockup).dy, 1),
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const Key('pick-section'))).dx,
+      greaterThan(tester.getTopRight(lockup).dx),
+    );
+    expect(
+      tester.getBottomRight(toggleAppearance).dy,
+      lessThan(tester.getTopLeft(surface).dy),
+    );
+    expect(
+      tester.getCenter(toggleAppearance).dy,
+      closeTo(tester.getCenter(find.byKey(StadiumFilters.filterKey)).dy, 1),
+    );
+    expect(
+      find.descendant(
+        of: lockup,
+        matching: find.text('Position Allocation & Digital Booking'),
+      ),
+      findsOneWidget,
+    );
+    final prefix = find.text('Sân vận động');
+    final title = find.text('Trống Đồng');
+    final venue = tester.widget<Text>(title);
+    final prefixStyle = tester.widget<Text>(prefix).style!;
+    expect(venue.style?.fontFamily, 'Cormorant Garamond');
+    expect(venue.style?.fontStyle, FontStyle.italic);
+    expect(prefixStyle.fontFamily, venue.style!.fontFamily);
+    expect(prefixStyle.fontStyle, venue.style!.fontStyle);
+    expect(venue.style!.fontSize!, greaterThan(prefixStyle.fontSize!));
+    expect(
+      tester.getBottomLeft(prefix).dy,
+      lessThanOrEqualTo(tester.getTopLeft(title).dy),
+    );
+    expect(
+      tester.getTopLeft(title).dy - tester.getBottomLeft(lockup).dy,
+      greaterThan(32),
+    );
+    expect(
+      tester.getBottomLeft(title).dy,
+      lessThan(tester.getTopLeft(surface).dy),
+    );
 
-      final images = find.descendant(of: lockup, matching: find.byType(Image));
-      Iterable<String> assets() =>
-          tester.widgetList<Image>(images).map((image) {
-            expect(image.color, isNull);
-            return (image.image as AssetImage).assetName;
-          });
-      expect(assets(), [
-        'assets/branding/emblem.png',
-        'assets/branding/wordmark.png',
-      ]);
-      await tester.tap(toggleAppearance);
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Chuyển sang chế độ tối'), findsOneWidget);
-      expect(assets(), [
-        'assets/branding/emblem.png',
-        'assets/branding/wordmark.png',
-      ]);
-      expect(tester.getCenter(lockup).dx, closeTo(195, .1));
-    },
-  );
+    final images = find.descendant(of: lockup, matching: find.byType(Image));
+    Iterable<String> assets() => tester.widgetList<Image>(images).map((image) {
+      expect(image.color, isNull);
+      return (image.image as AssetImage).assetName;
+    });
+    expect(assets(), [
+      'assets/branding/emblem.png',
+      'assets/branding/wordmark.png',
+    ]);
+    await tester.tap(toggleAppearance);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Chuyển sang chế độ tối'), findsOneWidget);
+    expect(assets(), [
+      'assets/branding/emblem.png',
+      'assets/branding/wordmark.png',
+    ]);
+    expect(
+      tester.getCenter(lockup).dy,
+      closeTo(tester.getCenter(find.byTooltip('Chuyển sang chế độ tối')).dy, 1),
+    );
+  });
+
+  testWidgets('the introduction can be reopened without losing the booking', (
+    tester,
+  ) async {
+    await launch(tester, const Size(390, 820), const StadiumBookingApp());
+    final enter = find.text('Chọn chỗ ngồi');
+    expect(enter.hitTestable(), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(FilledButton, 'Chọn chỗ ngồi'),
+        matching: find.byType(Icon),
+      ),
+      findsNothing,
+    );
+    expect(surface.hitTestable(), findsNothing);
+    final artwork = find.byKey(StadiumIntro.artworkKey);
+    final backdrop = find.byKey(StadiumIntro.backdropKey);
+    final stage = find.byKey(StadiumIntro.interactionKey);
+    final title = find.descendant(
+      of: find.byKey(StadiumIntro.titleFlightKey),
+      matching: find.text('Trống Đồng'),
+    );
+    final bookingTitle = find.descendant(
+      of: find.byType(StadiumScreen),
+      matching: find.text('Trống Đồng'),
+    );
+    void expectTitleAboveModel() {
+      expect(
+        tester.getBottomLeft(title).dy,
+        lessThanOrEqualTo(tester.getTopLeft(stage).dy + .01),
+      );
+      expect(
+        tester.getBottomLeft(stage).dy,
+        lessThan(tester.getTopLeft(enter).dy),
+      );
+    }
+
+    expectTitleAboveModel();
+    expect(tester.getSize(title).height, isPositive);
+    expect(find.textContaining('Kéo ngang để xoay'), findsNothing);
+    expect(tester.getCenter(stage).dy / 820, closeTo(.52, .05));
+    StadiumIntroPainter model() =>
+        tester.widget<CustomPaint>(artwork).painter! as StadiumIntroPainter;
+    expect(model().day, isFalse);
+    expect(model().orbit, 1);
+    expect(
+      model().project(StadiumGeometry.middle, height: 100)!.dy,
+      lessThan(model().project(StadiumGeometry.middle)!.dy - 12),
+    );
+
+    final beforeDrag = model().project(StadiumGeometry.pitch.topLeft)!;
+    final backdropBounds = tester.getRect(backdrop);
+    final startTurn = model().camera.turn;
+    final startTilt = model().camera.tilt;
+    expect(startTurn, closeTo(-.659275, .000001));
+    expect(startTilt, closeTo(1.004838, .000001));
+    await tester.drag(stage, const Offset(116, 0));
+    await tester.pump();
+    expect(model().camera.turn, lessThan(startTurn));
+    expect(
+      (model().project(StadiumGeometry.pitch.topLeft)! - beforeDrag).distance,
+      greaterThan(20),
+    );
+    await tester.drag(stage, const Offset(0, -90));
+    await tester.pump();
+    final tiltAfterPullingUp = model().camera.tilt;
+    expect(tiltAfterPullingUp, greaterThan(startTilt));
+    expect(tester.getRect(backdrop), backdropBounds);
+    await tester.drag(stage, const Offset(0, 54));
+    await tester.pump();
+    expect(model().camera.tilt, lessThan(tiltAfterPullingUp));
+    final draggedTurn = model().camera.turn;
+    final draggedTilt = model().camera.tilt;
+
+    tester.view.physicalSize = const Size(568, 320);
+    await tester.pumpAndSettle();
+    expectTitleAboveModel();
+    expect(enter.hitTestable(), findsOneWidget);
+    final from = model().project(StadiumGeometry.pitch.topLeft)!;
+    final titleStart = tester.getRect(title);
+    final titleDestination = tester.getRect(bookingTitle);
+    await tester.tap(enter);
+    await tester.pump();
+    expect(model().project(StadiumGeometry.pitch.topLeft), from);
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(artwork, findsOneWidget);
+    expect(model().orbit, allOf(greaterThan(0), lessThan(1)));
+    final titleInFlight = tester.getRect(title);
+    expect(
+      titleInFlight.center.dx,
+      inInclusiveRange(titleDestination.center.dx, titleStart.center.dx),
+    );
+    expect(titleInFlight.center.dx, lessThan(titleStart.center.dx - 5));
+    expect(surface.hitTestable(), findsNothing);
+    await tester.pump(const Duration(milliseconds: 440));
+    expect(model().orbit, 0);
+    expect(
+      tester.getRect(title).center.dx,
+      closeTo(titleDestination.center.dx, 6),
+    );
+    final bookingOrigin =
+        tester.getTopLeft(surface) - tester.getTopLeft(artwork);
+    for (final point in [
+      StadiumGeometry.pitch.topLeft,
+      StadiumGeometry.standLabelCenter(StadiumStand.d),
+      StadiumGeometry.standLabelCenter(StadiumStand.c),
+    ]) {
+      final expected = bookingOrigin + canvas(tester).camera.toScreen(point);
+      expect((model().project(point)! - expected).distance, lessThan(.001));
+      expect(
+        (model().project(point, height: 150)! - expected).distance,
+        lessThan(.001),
+      );
+    }
+    await tester.pumpAndSettle();
+    expect(enter, findsNothing);
+    expect(surface.hitTestable(), findsOneWidget);
+
+    tester.view.physicalSize = const Size(390, 820);
+    await tester.pumpAndSettle();
+    await tapSeat(tester, 'V1-A06');
+    await selectFilters(tester, section: 'VIP');
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    final map = canvas(tester);
+    map.camera.rotateBy(.47);
+    await tester.tap(find.byTooltip('Phóng to'));
+    await tester.pumpAndSettle();
+    final savedPose = map.camera.pose;
+    final logo = find.byKey(BrandHeader.lockupKey);
+    final flight = find.byKey(StadiumIntro.brandFlightKey);
+    final tagline = find.text('Position Allocation & Digital Booking');
+    final movingTagline = find.descendant(of: flight, matching: tagline);
+    final bookingTagline = find.descendant(of: logo, matching: tagline);
+    expect(
+      find.descendant(of: flight, matching: find.byType(Image)),
+      findsNothing,
+    );
+    await tester.tap(find.byTooltip('Chuyển sang chế độ sáng'));
+    await tester.pumpAndSettle();
+    await tester.tap(logo);
+    await tester.pumpAndSettle();
+    expect(enter.hitTestable(), findsOneWidget);
+    expect(model().day, isTrue);
+    expect(model().camera.turn, draggedTurn);
+    expect(model().camera.tilt, draggedTilt);
+    expect(surface.hitTestable(), findsNothing);
+    final introTitleY = tester.getCenter(title).dy;
+    final bookingTitleY = tester.getCenter(bookingTitle).dy;
+    expect(introTitleY, greaterThan(bookingTitleY + 24));
+    expect(
+      find.descendant(of: flight, matching: find.byType(Image)),
+      findsNWidgets(2),
+    );
+    final introBrand = tester.getRect(movingTagline);
+    final targetBrand = tester.getRect(bookingTagline);
+    expect(introBrand.width, greaterThan(targetBrand.width));
+    await tester.tap(enter);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(
+      tester.getCenter(title).dy,
+      inInclusiveRange(bookingTitleY, introTitleY - 5),
+    );
+    expect(
+      tester.getCenter(movingTagline).dy,
+      inInclusiveRange(targetBrand.center.dy + 5, introBrand.center.dy - 5),
+    );
+    await tester.pump(const Duration(milliseconds: 530));
+    expect(
+      (tester.getCenter(movingTagline) - targetBrand.center).distance,
+      lessThan(.1),
+    );
+    await tester.pumpAndSettle();
+    expect(map.controller.selected.single.id, 'V1-A06');
+    expect(map.controller.sectionFilter, SectionType.vip);
+    expect(map.camera.pose.center, savedPose.center);
+    expect(map.camera.zoom, savedPose.zoom);
+    expect(map.camera.angle, savedPose.angle);
+    expect(booking('V1-A06'), findsOneWidget);
+
+    await tester.tap(logo);
+    await tester.pumpAndSettle();
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(enter, findsNothing);
+    expect(booking('V1-A06'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.restartAndRestore();
+    expect(enter.hitTestable(), findsOneWidget);
+    expect(model().camera.turn, startTurn);
+    expect(model().camera.tilt, startTilt);
+  });
 
   testWidgets('quick actions fly to a section and select a suggested group', (
     tester,
@@ -126,6 +356,21 @@ void main() {
     expect(map.camera.zoom, greaterThan(1.7));
     expect(map.activeStand.value, StadiumStand.c);
     expect(map.camera.pose.center.dy, greaterThan(StadiumGeometry.middle.dy));
+    expect(find.text('V2'), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp(r'Khán đài C\. Khu V2\. Vuốt')),
+      findsOneWidget,
+    );
+    final section = map.activeSection.value!;
+    final label = StadiumGeometry.sectionLabelCenter(section);
+    final viewport = Offset.zero & map.camera.viewport;
+    final labelBefore = map.camera.toScreen(label);
+    expect(viewport.contains(labelBefore), isTrue);
+    map.camera.rotateBy(.31);
+    await tester.pumpAndSettle();
+    final labelAfter = map.camera.toScreen(label);
+    expect((labelAfter - labelBefore).distance, greaterThan(8));
+    expect(viewport.contains(labelAfter), isTrue);
 
     await selectFilters(tester, section: 'VIP');
     await tester.tap(find.byKey(const Key('find-adjacent')));
@@ -144,40 +389,90 @@ void main() {
   testWidgets('shows legend, controls and a usable empty booking list', (
     tester,
   ) async {
-    await launch(tester);
+    await launch(tester, const Size(412, 850));
     final legend = find.byType(StadiumLegend);
+    expect(tester.getSize(surface).width, 412);
+    final guide = find.text('Chạm A–D để chọn khán đài');
+    expect(guide, findsOneWidget);
+    final map = canvas(tester);
+    final pitchCenter =
+        tester.getTopLeft(surface) +
+        map.camera.toScreen(StadiumGeometry.pitch.center);
+    expect(pitchCenter.dy, closeTo(850 * .455, 20));
     expect(
-      tester.getTopLeft(legend).dy,
-      closeTo(tester.getBottomLeft(surface).dy, .1),
-    );
-    expect(
-      tester.getCenter(legend).dx,
-      closeTo(tester.getCenter(surface).dx, .1),
-    );
-    final title = find.text('Sân vận động Trống Đồng');
-    expect(tester.widget<Text>(title).style?.fontFamily, 'Lora');
-    expect(
-      tester.getCenter(title).dx,
-      closeTo(tester.getCenter(surface).dx, .1),
+      tester.getTopLeft(guide).dy,
+      greaterThan(
+        tester.getTopLeft(surface).dy +
+            map.camera.toScreen(const Offset(360, 710)).dy,
+      ),
     );
     final zoomIn = find.byTooltip('Phóng to');
     expect(
-      tester.getCenter(zoomIn).dx,
-      closeTo(tester.getCenter(surface).dx, .1),
+      tester.getCenter(zoomIn).dy,
+      closeTo(tester.getCenter(legend).dy, .1),
     );
     expect(
-      tester.getTopLeft(zoomIn).dy,
-      greaterThanOrEqualTo(tester.getBottomLeft(legend).dy),
+      tester.getTopLeft(legend).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(surface).dy),
     );
     expect(
       tester.getTopLeft(toggle).dy,
       greaterThan(tester.getBottomLeft(zoomIn).dy),
     );
-    expect(find.text('Vuốt quanh sân để xoay'), findsNothing);
-    expect(find.text('Hà Nội · 200 vị trí'), findsNothing);
     for (final status in SeatStatus.values) {
-      expect(find.text(status.label), findsOneWidget);
+      expect(find.text(status.label).hitTestable(), findsOneWidget);
     }
+    for (final type in SectionType.values) {
+      expect(
+        find.descendant(of: legend, matching: find.text(type.label)),
+        findsOneWidget,
+      );
+    }
+    final legendEntries = find.descendant(
+      of: legend,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is SeatStatusMark ||
+            widget is Text &&
+                SeatStatus.values.any((status) => status.label == widget.data),
+      ),
+    );
+    final entryBounds = [
+      for (var i = 0; i < legendEntries.evaluate().length; i++)
+        tester.getRect(legendEntries.at(i)),
+    ].reduce((bounds, entry) => bounds.expandToInclude(entry));
+    expect(entryBounds.center.dx, closeTo(tester.getCenter(legend).dx, .5));
+    final available = tester.getCenter(find.text(SeatStatus.available.label));
+    final selected = tester.getCenter(find.text(SeatStatus.selected.label));
+    final booked = tester.getCenter(find.text(SeatStatus.booked.label));
+    final locked = tester.getCenter(find.text(SeatStatus.locked.label));
+    expect(selected.dy, closeTo(available.dy, .1));
+    expect(locked.dy, closeTo(booked.dy, .1));
+    expect(booked.dy, greaterThan(available.dy));
+    final overviewBounds = tester.getRect(surface);
+    await tester.tapAt(
+      tester.getTopLeft(surface) +
+          map.camera.toScreen(StadiumGeometry.standLabelCenter(StadiumStand.a)),
+    );
+    await tester.pumpAndSettle();
+    expect(map.activeStand.value, StadiumStand.a);
+    expect(guide, findsNothing);
+    expect(find.text('Khán đài A'), findsNothing);
+    expect(find.text('Hai tầng'), findsNothing);
+    final closeUpBounds = tester.getRect(surface);
+    expect(closeUpBounds.width, overviewBounds.width);
+    expect(closeUpBounds.height, closeTo(overviewBounds.height, .001));
+    expect(closeUpBounds.top - overviewBounds.top, greaterThan(20));
+    final badge = StadiumGeometry.standLabelBounds(StadiumStand.a);
+    final badgeTop =
+        map.camera.toScreen(badge.center).dy -
+        badge.height * map.camera.scale / 2;
+    expect(badgeTop, greaterThan(12));
+    await tester.tap(find.byTooltip('Đặt lại góc nhìn'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(surface), overviewBounds);
+    expect(guide, findsOneWidget);
+    expect(find.text('V1'), findsNothing);
     expect(find.text('0 vị trí đã chọn'), findsOneWidget);
     await tester.tap(toggle);
     await tester.pumpAndSettle();
@@ -218,8 +513,10 @@ void main() {
     (tester) async {
       await launch(tester);
       final controller = canvas(tester).controller;
+      final initialViewport = tester.getRect(surface);
       await tapSeat(tester, 'V1-A01');
       await tapSeat(tester, 'S1-A01');
+      expect(tester.getRect(surface), initialViewport);
       expect(find.text('2 vị trí đã chọn'), findsOneWidget);
       expect(find.text('1.800.000 đ'), findsOneWidget);
       await tester.tap(toggle);
@@ -229,6 +526,11 @@ void main() {
       await tester.tap(remove('V1-A01'));
       await tester.pumpAndSettle();
       expect(booking('V1-A01'), findsNothing);
+      expect(find.text('600.000 đ'), findsOneWidget);
+      expect(
+        find.byTooltip('Xem góc nhìn từ ghế').hitTestable(),
+        findsOneWidget,
+      );
       expect(
         controller.statusOf(controller.stadium.byId['V1-A01']!),
         SeatStatus.available,
@@ -256,7 +558,7 @@ void main() {
       await tapSeat(tester, 'V1-A01');
       await selectFilters(tester, section: 'Standing');
       expect(map.controller.sectionFilter, SectionType.standing);
-      expect(map.controller.matchingCount, 50);
+      expect(map.controller.matchingCount, 60);
       await tapSeat(tester, 'V1-A02');
       expect(map.controller.selectedCount, 1);
       await selectFilters(tester, status: 'Đang chọn');
@@ -274,7 +576,7 @@ void main() {
       expect(find.text('Không có vị trí phù hợp'), findsNothing);
       await tester.tap(find.text('Xóa lọc'));
       await tester.pumpAndSettle();
-      expect(map.controller.matchingCount, 200);
+      expect(map.controller.matchingCount, 240);
       expect(map.controller.selectedCount, 1);
     },
   );
@@ -541,7 +843,13 @@ void main() {
       await tester.tap(find.text('Xem góc nhìn'));
       await tester.pumpAndSettle();
       expect(find.text('Góc nhìn từ ghế'), findsOneWidget);
-      expect(find.text('V1-B03'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('V1-B03'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('seat-panorama')), findsOneWidget);
       expect(find.text('Kéo ngang để đổi hướng nhìn'), findsNothing);
       expect(find.text('Chọn vị trí'), findsNothing);
@@ -560,4 +868,69 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('collapsed booking shows the full seat, count and total', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final fonts = FontLoader('Be Vietnam Pro');
+      for (final weight in ['Regular', 'Bold']) {
+        fonts.addFont(rootBundle.load('assets/fonts/BeVietnamPro-$weight.ttf'));
+      }
+      await fonts.load();
+    });
+    await launch(tester);
+    final controller = canvas(tester).controller;
+    final available = controller.stadium.seats.where(
+      (seat) => controller.statusOf(seat) == SeatStatus.available,
+    );
+    final vip = available
+        .where((seat) => seat.section.id == 'V2')
+        .take(5)
+        .toList();
+    expect(
+      controller.selectAvailableGroup([
+        ...vip,
+        available.firstWhere(
+          (seat) => seat.section.type == SectionType.standard,
+        ),
+      ]),
+      isTrue,
+    );
+    controller.focus(vip.first);
+    await tester.pumpAndSettle();
+
+    final seat = find.text(vip.first.id);
+    final selection = find.text('6 vị trí đã chọn');
+    final total = find.text('6.600.000 đ');
+    void expectFullText() {
+      for (final label in [seat, selection, total]) {
+        expect(label, findsOneWidget);
+        final rendered = tester.renderObject<RenderParagraph>(label);
+        expect(rendered.didExceedMaxLines, isFalse);
+        final area = tester.getRect(find.byType(BookingSheet));
+        final text = tester.getRect(label);
+        expect(area.contains(text.topLeft), isTrue);
+        expect(area.contains(text.bottomRight), isTrue);
+      }
+    }
+
+    expectFullText();
+    expect(
+      tester.getCenter(total).dy,
+      closeTo(tester.getCenter(toggle).dy, .1),
+    );
+    expect(tester.getCenter(seat).dx, lessThan(tester.getTopLeft(toggle).dx));
+
+    tester.view.physicalSize = const Size(320, 568);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expectFullText();
+    expect(
+      tester.getCenter(total).dy,
+      greaterThan(tester.getCenter(selection).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

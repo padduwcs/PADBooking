@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stadium_booking/stadium/data/mock_stadium.dart';
 import 'package:stadium_booking/stadium/domain/stadium.dart';
@@ -15,9 +17,9 @@ void main() {
 
   tearDown(() => controller.dispose());
 
-  test('mock has 200 stable positions in four stands with two tiers', () {
-    expect(stadium.seats, hasLength(200));
-    expect(stadium.byId, hasLength(200));
+  test('mock has 240 stable positions in four stands with two tiers', () {
+    expect(stadium.seats, hasLength(240));
+    expect(stadium.byId, hasLength(240));
     expect(stadium.sections, hasLength(8));
     for (final stand in StadiumStand.values) {
       final blocks = stadium.sections.where(
@@ -29,16 +31,77 @@ void main() {
         StadiumTier.values.toSet(),
       );
     }
-    for (final section in stadium.sections) {
+    final geometry = StadiumSectionGeometry(stadium);
+    for (final (sectionIndex, section) in stadium.sections.indexed) {
       expect(
         stadium.seats.where((seat) => seat.section == section),
-        hasLength(25),
+        hasLength(30),
       );
+      for (final (rowIndex, row)
+          in StadiumSection.rowLabels.split('').indexed) {
+        for (var number = 1; number <= 5; number++) {
+          final legacy = stadium.byId['${section.id}-${row}0$number']!;
+          final status =
+              switch ((rowIndex * 5 + number - 1 + sectionIndex * 3) % 11) {
+                4 || 9 => BookingStatus.booked,
+                7 => BookingStatus.locked,
+                _ => BookingStatus.available,
+              };
+          expect(legacy.bookingStatus, status);
+        }
+        expect(stadium.byId['${section.id}-${row}06']?.number, 6);
+        final positions = [
+          for (
+            var number = 1;
+            number <= StadiumSection.positionsPerRow;
+            number++
+          )
+            stadium
+                .byId['${section.id}-$row${number.toString().padLeft(2, '0')}']!
+                .worldCenter,
+        ];
+        final steps = [
+          for (var i = 1; i < positions.length; i++)
+            (positions[i] - positions[i - 1]).distance,
+        ];
+        const half = StadiumGeometry.halfStandAngle;
+        final fullRow = StadiumGeometry.arc(
+          StadiumGeometry.angleOf(section.stand) - half,
+          half * 2,
+          StadiumGeometry.rowDepth(section.tier, rowIndex),
+        ).computeMetrics().single.length;
+        expect(
+          steps.reduce((a, b) => a + b) / fullRow,
+          inInclusiveRange(.71, .86),
+        );
+        expect(
+          steps.reduce(math.min) / steps.reduce(math.max),
+          greaterThan(.95),
+        );
+        final marker = StadiumGeometry.rowLabelCenter(section, rowIndex);
+        expect(geometry.at(marker), section);
+        for (final seat in stadium.seats) {
+          expect(
+            (seat.worldCenter - marker).distance,
+            greaterThan(Seat.radius + StadiumGeometry.rowLabelRadius + .5),
+            reason: '${section.id} row $row must clear seat ${seat.id}',
+          );
+        }
+      }
+      final code = StadiumGeometry.sectionLabelCenter(section);
+      expect(geometry.at(code), section);
+      for (final seat in stadium.seats) {
+        expect(
+          (seat.worldCenter - code).distance,
+          greaterThan(Seat.radius + StadiumGeometry.sectionLabelRadius),
+          reason: '${section.id} code must clear seat ${seat.id}',
+        );
+      }
     }
     for (final (type, count) in [
-      (SectionType.vip, 50),
-      (SectionType.standard, 100),
-      (SectionType.standing, 50),
+      (SectionType.vip, 60),
+      (SectionType.standard, 120),
+      (SectionType.standing, 60),
     ]) {
       expect(
         stadium.seats.where((seat) => seat.section.type == type),
@@ -46,9 +109,14 @@ void main() {
       );
     }
     final another = createMockStadium();
-    final geometry = StadiumSectionGeometry(stadium);
     for (final seat in stadium.seats) {
       expect(stadium.bounds.contains(seat.worldCenter), isTrue);
+      final badge = StadiumGeometry.standLabelBounds(seat.section.stand);
+      expect(
+        (badge.center - seat.worldCenter).distance,
+        greaterThan(badge.width / 2 + Seat.radius),
+        reason: '${seat.id} must clear the stand label at any angle',
+      );
       for (final edge in [
         const Offset(Seat.radius, 0),
         const Offset(-Seat.radius, 0),
@@ -111,12 +179,12 @@ void main() {
   test('zone and status filters intersect and preserve hidden selections', () {
     controller.activate(stadium.byId['V1-A01']!);
     controller.setSectionFilter(SectionType.standing);
-    expect(controller.matchingCount, 50);
+    expect(controller.matchingCount, 60);
     controller.setStatusFilter(SeatStatus.selected);
     expect(controller.matchingCount, 0);
     expect(controller.selectedCount, 1);
     controller.clearFilters();
-    expect(controller.matchingCount, 200);
+    expect(controller.matchingCount, 240);
     expect(controller.selectedCount, 1);
   });
 

@@ -2,7 +2,6 @@ import '../domain/stadium.dart';
 import '../domain/stadium_geometry.dart';
 
 Stadium createMockStadium() {
-  // Keep inventory order, IDs, prices and status seeds for restored bookings.
   const sections = [
     StadiumSection(
       id: 'V1',
@@ -59,22 +58,31 @@ Stadium createMockStadium() {
     sections: sections,
     seats: [
       for (final (sectionIndex, section) in sections.indexed)
-        for (var slot = 0; slot < 25; slot++)
-          Seat(
-            section: section,
-            row: 'ABCDE'[slot ~/ 5],
-            number: slot % 5 + 1,
-            worldCenter: StadiumGeometry.seatCenter(
-              section,
-              slot ~/ 5,
-              slot % 5,
+        for (var row = 0; row < StadiumSection.rowLabels.length; row++)
+          for (final (column, center) in StadiumGeometry.rowSeats(
+            section,
+            row,
+          ).indexed)
+            Seat(
+              section: section,
+              row: StadiumSection.rowLabels[row],
+              number: column + 1,
+              worldCenter: center,
+              bookingStatus: _bookingStatus(sectionIndex, row, column),
             ),
-            bookingStatus: switch ((slot + sectionIndex * 3) % 11) {
-              4 || 9 => BookingStatus.booked,
-              7 => BookingStatus.locked,
-              _ => BookingStatus.available,
-            },
-          ),
     ],
   );
+}
+
+BookingStatus _bookingStatus(int section, int row, int column) {
+  // Preserve the original five positions in each row for restored bookings.
+  const originalRowWidth = 5;
+  final slot = column < originalRowWidth
+      ? row * originalRowWidth + column
+      : StadiumSection.rowLabels.length * originalRowWidth + row;
+  return switch ((slot + section * 3) % 11) {
+    4 || 9 => BookingStatus.booked,
+    7 => BookingStatus.locked,
+    _ => BookingStatus.available,
+  };
 }

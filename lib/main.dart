@@ -1,11 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'stadium/data/mock_stadium.dart';
+import 'stadium/presentation/stadium_canvas.dart';
+import 'stadium/presentation/stadium_intro.dart';
 import 'stadium/presentation/stadium_screen.dart';
 import 'stadium/rendering/stadium_palette.dart';
+import 'stadium/state/camera_controller.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(['Be Vietnam Pro'], license);
@@ -13,29 +20,91 @@ void main() {
       'assets/fonts/Lora-OFL.txt',
     );
     yield LicenseEntryWithLineBreaks(['Lora'], loraLicense);
+    final displayLicense = await rootBundle.loadString(
+      'assets/fonts/CormorantGaramond-OFL.txt',
+    );
+    yield LicenseEntryWithLineBreaks(['Cormorant Garamond'], displayLicense);
   });
   runApp(const StadiumBookingApp());
 }
 
 class StadiumBookingApp extends StatelessWidget {
-  const StadiumBookingApp({super.key});
+  const StadiumBookingApp({super.key, this.showIntro = true});
+
+  final bool showIntro;
 
   @override
-  Widget build(BuildContext context) => const RootRestorationScope(
+  Widget build(BuildContext context) => RootRestorationScope(
     restorationId: 'padbooking',
-    child: _ThemedApp(),
+    child: _ThemedApp(showIntro: showIntro),
   );
 }
 
 class _ThemedApp extends StatefulWidget {
-  const _ThemedApp();
+  const _ThemedApp({required this.showIntro});
+
+  final bool showIntro;
 
   @override
   State<_ThemedApp> createState() => _ThemedAppState();
 }
 
-class _ThemedAppState extends State<_ThemedApp> with RestorationMixin {
+enum _IntroMode { launch, replay }
+
+class _ThemedAppState extends State<_ThemedApp>
+    with RestorationMixin, SingleTickerProviderStateMixin {
   final _night = RestorableBool(true);
+  final _mapKey = GlobalKey<StadiumCanvasState>();
+  final _bookingTitleKey = GlobalKey();
+  final _bookingBrandKey = GlobalKey();
+  final _introCamera = StadiumIntroCamera();
+  late final _stadium = createMockStadium();
+  late _IntroMode? _intro = widget.showIntro ? _IntroMode.launch : null;
+  late final AnimationController _introTransition;
+
+  bool get _showIntro => _intro != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _introTransition =
+        AnimationController(
+          vsync: this,
+          value: _showIntro ? 1 : 0,
+          duration: const Duration(milliseconds: 880),
+          reverseDuration: const Duration(milliseconds: 1080),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.dismissed) _finishIntro();
+        });
+  }
+
+  void _openIntro(BuildContext context) {
+    if (_showIntro) return;
+    setState(() => _intro = _IntroMode.replay);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _introTransition.value = 1;
+    } else {
+      unawaited(_introTransition.forward());
+    }
+  }
+
+  void _enterStadium(BuildContext context) {
+    if (!_showIntro || _introTransition.status == AnimationStatus.reverse) {
+      return;
+    }
+    if (_introTransition.value == 0 ||
+        MediaQuery.disableAnimationsOf(context)) {
+      _introTransition.value = 0;
+      _finishIntro();
+    } else {
+      unawaited(_introTransition.reverse());
+    }
+  }
+
+  void _finishIntro() {
+    if (!_showIntro) return;
+    setState(() => _intro = null);
+  }
 
   @override
   String get restorationId => 'appearance';
@@ -47,6 +116,8 @@ class _ThemedAppState extends State<_ThemedApp> with RestorationMixin {
 
   @override
   void dispose() {
+    _introTransition.dispose();
+    _introCamera.dispose();
     _night.dispose();
     super.dispose();
   }
@@ -67,15 +138,15 @@ class _ThemedAppState extends State<_ThemedApp> with RestorationMixin {
   static const _nightColors = ColorScheme.dark(
     primary: StadiumPalette.light,
     onPrimary: StadiumPalette.dark,
-    primaryContainer: Color(0xFF4C3728),
+    primaryContainer: Color(0xFF57472D),
     onPrimaryContainer: StadiumPalette.onDark,
     secondary: StadiumPalette.gold,
-    surface: Color(0xFF1B2521),
+    surface: StadiumPalette.forestPanel,
     onSurface: Color(0xFFF5F1E7),
     onSurfaceVariant: Color(0xFFB8C7BB),
     outline: Color(0xFF897B65),
-    outlineVariant: Color(0xFF3E4B41),
-    surfaceContainerHighest: Color(0xFF29362F),
+    outlineVariant: StadiumPalette.giltOutline,
+    surfaceContainerHighest: StadiumPalette.forestLight,
   );
 
   static final _dayTheme = _theme(_dayColors);
@@ -92,8 +163,46 @@ class _ThemedAppState extends State<_ThemedApp> with RestorationMixin {
       darkTheme: _nightTheme,
       themeMode: _night.value ? ThemeMode.dark : ThemeMode.light,
       themeAnimationDuration: Duration.zero,
-      home: StadiumScreen(
-        onToggleAppearance: () => _night.value = !_night.value,
+      home: Builder(
+        builder: (context) => PopScope(
+          canPop: _intro != _IntroMode.replay,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && _intro == _IntroMode.replay) _enterStadium(context);
+          },
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ExcludeSemantics(
+                excluding: _showIntro,
+                child: ExcludeFocus(
+                  excluding: _showIntro,
+                  child: IgnorePointer(
+                    ignoring: _showIntro,
+                    child: StadiumScreen(
+                      stadium: _stadium,
+                      canvasKey: _mapKey,
+                      titleAnchor: _bookingTitleKey,
+                      brandAnchor: _bookingBrandKey,
+                      showIdentity: !_showIntro,
+                      onToggleAppearance: () => _night.value = !_night.value,
+                      onOpenIntro: () => _openIntro(context),
+                    ),
+                  ),
+                ),
+              ),
+              if (_showIntro)
+                StadiumIntro(
+                  progress: _introTransition,
+                  camera: _introCamera,
+                  stadium: _stadium,
+                  mapKey: _mapKey,
+                  bookingTitleAnchor: _bookingTitleKey,
+                  bookingBrandAnchor: _bookingBrandKey,
+                  onEnter: () => _enterStadium(context),
+                ),
+            ],
+          ),
+        ),
       ),
     ),
   );
@@ -102,7 +211,7 @@ class _ThemedAppState extends State<_ThemedApp> with RestorationMixin {
     colorScheme: colors,
     fontFamily: 'Be Vietnam Pro',
     scaffoldBackgroundColor: colors.brightness == Brightness.dark
-        ? const Color(0xFF111A17)
+        ? StadiumPalette.forest
         : StadiumPalette.background,
     dividerColor: colors.outlineVariant,
     filledButtonTheme: FilledButtonThemeData(

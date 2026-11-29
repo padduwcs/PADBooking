@@ -23,6 +23,19 @@ class StadiumController extends ChangeNotifier {
   int get matchingCount => stadium.seats.where(matches).length;
   bool get hasFilter => _sectionFilter != null || _statusFilter != null;
 
+  Iterable<StadiumSection> viewedSections(
+    StadiumStand? stand,
+    StadiumSection? section,
+  ) {
+    if (stand == null) return const [];
+    if (section != null && section.stand == stand) return [section];
+    return stadium.sections.where(
+      (section) =>
+          section.stand == stand &&
+          (_sectionFilter == null || section.type == _sectionFilter),
+    );
+  }
+
   SeatStatus statusOf(Seat seat) {
     if (_selectedIds.contains(seat.id)) return SeatStatus.selected;
     if (_bookedIds.contains(seat.id)) return SeatStatus.booked;
@@ -71,7 +84,8 @@ class StadiumController extends ChangeNotifier {
         final score =
             first.price * 100 +
             (first.row.codeUnitAt(0) - 'C'.codeUnitAt(0)).abs() * 10 +
-            (first.number + last.number - 6).abs();
+            (first.number + last.number - (StadiumSection.positionsPerRow + 1))
+                .abs();
         if (bestScore == null || score < bestScore) {
           bestScore = score;
           best = row.sublist(start, start + count);
