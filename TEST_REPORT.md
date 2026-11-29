@@ -1,5 +1,32 @@
 # Báo cáo kiểm thử PADBooking
 
+## Bản 2.9.0 · Bản nộp giữa kỳ
+
+Kiểm thử trên Windows 11, Flutter 3.50.1 và Android AVD Pixel 7, API 37. `dart format --output=none --set-exit-if-changed lib test integration_test`, `flutter analyze` và 33 bài unit/widget test đều đạt.
+
+| Hạng mục | Đã kiểm tra |
+|---|---|
+| Canvas và dữ liệu | Một `CustomPainter` vẽ 240 vị trí thuộc 4 khán đài, 8 khu, có lối đi và nhãn. Unit test kiểm tra đủ vị trí, ID và trạng thái dữ liệu. Widget test kiểm tra chú thích bốn trạng thái và ba loại khu. |
+| Tọa độ và thao tác | Kiểm tra phép đổi hai chiều, giới hạn zoom và pan, hit-testing sát mép và sau biến đổi. Bài tích hợp dùng hai con trỏ để xác minh zoom neo theo tâm, kéo một ngón khi phóng gần và chạm ghế sau biến đổi. |
+| Bộ lọc và bảng vé | Kiểm tra chọn/bỏ chọn, lọc theo hai tiêu chí, kết quả rỗng, định vị ghế ngoài bộ lọc, cập nhật hai chiều, cuộn danh sách và xác nhận đặt vé giả lập. |
+| Reset và xoay màn hình | Reset đưa camera về toàn cảnh, giữ vé và bộ lọc. Tích hợp Android chuyển dọc → ngang → dọc khi bảng vé đang mở. Widget test bổ sung màn ngang hẹp, chữ 200% và khôi phục Flutter Restoration. |
+
+### Đo hiệu năng ở chế độ profile
+
+| Cử chỉ | Mẫu khung hình | UI p95 | Raster p95 | Vượt 16,67 ms ở UI hoặc raster |
+|---|---:|---:|---:|---:|
+| Pan và pinch | 176 | 5,868 ms | 36,236 ms | 134 |
+| Vuốt xoay sơ đồ | 172 | 6,330 ms | 36,251 ms | 149 |
+| Xoay góc nhìn từ ghế | 232 | 8,716 ms | 38,339 ms | 203 |
+
+Phép đo dùng Impeller/OpenGLES trên emulator. Raster p95 vượt ngân sách khung hình 60 Hz trong cả ba phép thử. Hiệu năng trên điện thoại thật chưa được đo. [Dữ liệu đo JSON](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-profile-2.9.0.json).
+
+### Hiện vật bản nộp
+
+Bài tích hợp Android đạt. Video dài khoảng 2 phút 45 giây, quay luồng tích hợp và có phụ đề. APK release được build từ mã đã commit trong thư mục sạch, cài và khởi động nguội trên emulator. Sau khi mở sơ đồ, hai vị trí được chọn và hiển thị cùng nút xác nhận trong bảng vé. Ảnh trong README lấy từ APK release.
+
+[APK release](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-2.9.0.apk) · [SHA-256](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-2.9.0.sha256) · [Video minh họa](https://github.com/padduwcs/PADBooking/releases/download/v2.9.0/PADBooking-demo-2.9.0.mp4) · [Nhật ký AI](docs/AI_LOG.md).
+
 ## Bản 2.8.0 · Sơ đồ và góc nhìn từ ghế
 
 - `flutter analyze`, 30 bài unit/widget test và bài tích hợp Android đạt. Widget test kiểm tra tiêu đề và các điều khiển căn giữa, hàng trạng thái tách riêng, thẻ góc nhìn của ghế bị khóa và bố cục với chữ 200%.
